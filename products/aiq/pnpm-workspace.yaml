@@ -15,7 +15,6 @@ minimumReleaseAgeExclude:
   - "@tjalve/qube-cli"
   - "@tjalve/aie"
   - "@tjalve/aiu"
-  - undici@6.27.0
 minimumReleaseAgeIgnoreMissingTime: false
 minimumReleaseAgeStrict: true
 trustPolicy: no-downgrade
@@ -34,4 +33,4 @@ overrides:
   "@babel/core": 7.29.7
   vite@7.3.5>esbuild: 0.28.1
   js-yaml: 4.2.0
-  undici: 6.27.0
+  undici: 6.29.1

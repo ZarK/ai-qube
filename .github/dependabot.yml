@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Keep open-pull-requests-limit at 0 so Dependabot sends security updates without routine version-update PRs.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
