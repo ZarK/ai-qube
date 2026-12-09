@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # Keep open-pull-requests-limit at 0 so Dependabot sends security updates without routine version-update PRs.
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/packages/qube-cli"
+      - "/products/aib"
+      - "/products/aie"
+      - "/products/aiq"
+      - "/products/aiu"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
