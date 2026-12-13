@@ -11,6 +11,7 @@ import { buildGatePlan, buildGateStatus, configuredGates } from '../gates/index.
 import { redact } from '../redact.js';
 import { hasCanonicalSupplyChainGuardInstruction } from '../supply_chain_guard.js';
 import { requiredLocalReviewLanes } from '../local_review_evidence.js';
+import { effectiveReviewLanes } from '../review_focus.js';
 import { buildDescriptorSummary } from '../agent_descriptors.js';
 import { probeAgentHostReviewCapabilitySync } from '../app/local_review_runner.js';
 import { configuredReviewModelHost } from '../app/local_review_runner_support.js';
@@ -293,8 +294,9 @@ export function buildGateReadinessDiagnostics(config: Config, options: { ghAuthe
       ? 'ready'
       : 'needs-action';
   const prReviewReadiness: DoctorReadinessStatus = options.ghAuthenticated ? 'ready' : 'missing';
-  const localCommandLanes = config.reviewLanes.filter(lane => lane.runner === 'local-command' && lane.command?.trim());
-  const localHostLanes = config.reviewLanes.filter(lane => lane.runner === 'local-host');
+  const resolvedLanes = effectiveReviewLanes(config);
+  const localCommandLanes = resolvedLanes.filter(lane => lane.runner === 'local-command' && lane.command?.trim());
+  const localHostLanes = resolvedLanes.filter(lane => lane.runner === 'local-host');
   const localHostCommand = localHostLanes.find(lane => lane.command?.trim())?.command?.trim() ?? null;
   const localReviewHost = configuredReviewModelHost(config);
   const hostReviewCapabilities = Object.fromEntries(REVIEW_MODEL_HOST_IDS.map(host => {

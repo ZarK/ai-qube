@@ -263,6 +263,37 @@ describe('config validation', () => {
     assert.equal(byId.get('performance').optOut, true);
   });
 
+  it('validates lane matchMode, review laneCatalog, and sparse built-in lane overrides', () => {
+    const input = defaultFile();
+    input.policy.reviews.profile = 'local-focused';
+    input.policy.reviews.laneCatalog = 'builtin';
+    input.policy.reviews.lanes = [
+      { id: 'security', match: ['custom/boundary/**'], matchMode: 'extend', route: { host: 'codex', tier: 'review', timeoutSeconds: 600, maxTurns: 8 } },
+      { id: 'performance', match: ['src/perf/**'], matchMode: 'replace' },
+      { id: 'docs-instructions', optOut: true },
+    ];
+    const valid = validateConfig(input);
+    assert.equal(valid.ok, true, (valid.errors ?? []).map(error => error.message).join('\n'));
+    assert.equal(valid.config.reviewLaneCatalog, 'builtin');
+    const security = valid.config.reviewLanes.find(lane => lane.id === 'security');
+    assert.equal(security.runner, 'local-host');
+    assert.equal(security.required, 'when-matched');
+    assert.equal(security.matchMode, 'extend');
+    assert.equal(security.route.host, 'codex');
+    assert.equal(valid.config.reviewLanes.find(lane => lane.id === 'performance').matchMode, 'replace');
+    assert.equal(valid.config.reviewLanes.find(lane => lane.id === 'docs-instructions').tier, 'economy');
+
+    const invalid = defaultFile();
+    invalid.policy.reviews.laneCatalog = 'legacy';
+    invalid.policy.reviews.lanes = [
+      { id: 'security', match: ['custom/**'], matchMode: 'append' },
+    ];
+    const invalidResult = validateConfig(invalid);
+    assert.equal(invalidResult.ok, false);
+    assert.ok(invalidResult.errors.some(error => error.path === 'policy.reviews.laneCatalog'));
+    assert.ok(invalidResult.errors.some(error => error.path === 'policy.reviews.lanes[0].matchMode'));
+  });
+
   it('validates review concurrency bounds', () => {
     const valid = defaultFile();
     valid.policy.reviews.concurrency = 4;

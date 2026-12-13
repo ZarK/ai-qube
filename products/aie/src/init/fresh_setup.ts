@@ -3,12 +3,11 @@ import { join } from 'node:path';
 import { resolveModelReviewPlan } from '../app/local_review_runner.js';
 import type { Config, GateConfig } from '../config/index.js';
 import {
-  defaultFreshSetupLanes,
   FRESH_SETUP_ROUTE_MAX_TURNS,
   FRESH_SETUP_ROUTE_TIMEOUT_SECONDS,
 } from '../config/fresh_setup_lanes.js';
 import { REVIEW_MODEL_HOST_IDS, type ReviewMode, type ReviewModelHostId, type ReviewModelsPolicy, type ReviewRoutePolicy } from '../core/policy.js';
-import { activeLocalReviewFocusesForConfig } from '../review_focus.js';
+import { activeLocalReviewFocusesForConfig, effectiveReviewLanes } from '../review_focus.js';
 import { reviewModeOf } from '../review_mode.js';
 import { isolatedReviewHostsOnMachine, recommendedManualUiAudit, recommendedQualityControl, recommendedReviewMode, type GuideMachine } from './questions.js';
 import type { InitPolicyOptions } from './types.js';
@@ -130,7 +129,7 @@ export function reconcileReviewModePolicy(input: {
   const route = mode === 'isolated' ? (next.reviewRoute ?? isolatedRoute(input.machine)) : null;
   next.reviewAdapter ??= 'local';
   next.reviewProfile ??= 'local-focused';
-  next.reviewLanes ??= defaultFreshSetupLanes(route?.host ?? null);
+  next.reviewLanes ??= [];
   next.reviewWaitMinutes ??= 0;
   next.reviewAgents ??= [];
   next.localReviewAgents = mode === 'host' ? (next.localReviewAgents ?? [...input.machine.installedHosts]) : [];
@@ -152,7 +151,7 @@ export function applyFreshSetupPolicy(input: {
     if (mode === 'isolated' || mode === 'host') {
       if (next.reviewAdapter === undefined) next.reviewAdapter = 'local';
       if (next.reviewProfile === undefined) next.reviewProfile = 'local-focused';
-      if (next.reviewLanes === undefined) next.reviewLanes = defaultFreshSetupLanes(next.reviewRoute?.host ?? isolatedRoute(input.machine)?.host ?? null);
+      if (next.reviewLanes === undefined) next.reviewLanes = [];
       if (next.reviewWaitMinutes === undefined) next.reviewWaitMinutes = 0;
       if (next.reviewAgents === undefined) next.reviewAgents = [];
       if (next.localReviewAgents === undefined) {
@@ -197,17 +196,18 @@ function configuredReviewModels(config: Config): string[] {
     .filter((model): model is string => typeof model === 'string' && model.trim() !== '');
 }
 
-export function freshSetupConfigIdentity(config: Pick<Config, 'reviewMode' | 'reviewAdapter' | 'reviewProfile' | 'reviewLanes' | 'reviewRoute' | 'reviewModels' | 'reviewSources'>): string {
+export function freshSetupConfigIdentity(config: Pick<Config, 'reviewMode' | 'reviewAdapter' | 'reviewProfile' | 'reviewLanes' | 'reviewRoute' | 'reviewModels' | 'reviewSources'> & { reviewLaneCatalog?: Config['reviewLaneCatalog'] }): string {
   const models = REVIEW_MODEL_HOST_IDS.flatMap(host => {
     const model = config.reviewModels.review[host]?.model;
     return model ? [`${host}:${model}`] : [];
   });
-  const lanes = config.reviewLanes.map(lane => `${lane.id}:${lane.required}:${lane.match.join(',')}`).join('|');
+  const lanes = config.reviewLanes.map(lane => `${lane.id}:${lane.required}:${lane.matchMode ?? 'extend'}:${lane.match.join(',')}`).join('|');
   const sources = config.reviewSources.map(source => `${source.id}:${source.identity}:${source.expected.join(',')}:${source.blocking}:${source.markers}:${source.enabled}`).join('|');
   return [
     config.reviewMode ?? 'inferred',
     config.reviewAdapter,
     config.reviewProfile,
+    config.reviewLaneCatalog ?? 'builtin',
     config.reviewRoute ? `${config.reviewRoute.host}:${config.reviewRoute.tier}` : 'none',
     models.join(','),
     lanes,
@@ -221,7 +221,7 @@ export function freshSetupFirstPullRequestReadiness(config: Config, changedPaths
   if (mode !== 'isolated') reasons.push(`Review mode is ${mode}, not isolated.`);
   if (config.reviewAdapter !== 'local') reasons.push(`Review adapter is ${config.reviewAdapter}, not local.`);
   if (config.reviewProfile !== 'local-focused') reasons.push(`Review profile is ${config.reviewProfile}, not local-focused.`);
-  const configuredAlways = new Set(config.reviewLanes.filter(lane => lane.required === 'always' && lane.optOut !== true).map(lane => lane.id));
+  const configuredAlways = new Set(effectiveReviewLanes(config).filter(lane => lane.required === 'always' && lane.optOut !== true).map(lane => lane.id));
   const laneSource = config.reviewSources.find(source => source.enabled && source.blocking && source.identity === 'lane');
   if (!configuredAlways.has('issue-compliance')) reasons.push('issue-compliance is not configured as an always-on lane.');
   if (!configuredAlways.has('code-quality')) reasons.push('code-quality is not configured as an always-on lane.');

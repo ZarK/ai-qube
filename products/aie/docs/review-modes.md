@@ -81,13 +81,28 @@ Plain `aie init . --yes` writes these values. `--defaults --yes` writes the same
 
 ### Default lanes
 
-The written `policy.reviews.lanes` list is:
+Fresh setup leaves `policy.reviews.lanes` empty (`[]`) in `local-focused` mode. At runtime, Executor activates the built-in polyglot dynamic lane catalog automatically, matching filenames case-insensitively across JS/TS, .NET, Python, Rust, and Go repositories:
 
-- `issue-compliance`: `required` `always`, runner `local-host`, `rereview` `always-rerun`, carry-forward `all`. This lane asks whether the change satisfies the issue.
-- `code-quality`: `required` `always`, runner `local-host`, `rereview` `delta`, carry-forward `scope`. This lane asks whether the code is sound.
-- `performance`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `scope`. Match: `**/*indexer*`, `**/*embed*`, `**/*retrieval*`, `**/*queue*`, `**/*cache*`, `**/*worker*`, `**/*stream*`, `**/*scheduler*`, `**/*virtual*`.
-- `ui-ux-accessibility`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `scope`. Match: `**/*.css`, `**/*.tsx`, `apps/**`, `design/**`.
-- `security`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `config`, explicit route to the default review host. Match: `**/auth/**`, `**/security/**`, `**/crypto/**`, `**/gateway/**`, `.github/**`, `.qube/**`, `package.json`, lockfiles, `**/*trust*`, `**/*token*`, `**/*auth*`.
+- `issue-compliance`: `required` `always`, runner `local-host`, `rereview` `always-rerun`, carry-forward `all`. Checks whether the change satisfies the issue.
+- `code-quality`: `required` `always`, runner `local-host`, `rereview` `delta`, carry-forward `scope`. Checks whether the code is sound.
+- `security`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `config`. Matches auth, security, crypto, trust, tokens, routes, endpoints, IPC, desktop main-process, filesystem/path/archive/scan/import/export/network boundaries, subprocesses, scripts, `.github/**`, `.qube/**`, `package.json`, polyglot dependency manifests/lockfiles, and the `C-Security` issue label.
+- `data-database`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `scope`. Matches schemas, SQL, SQLite/Postgres/MySQL, migrations, stores, repositories, transactions, persistence/undo, and `C-Database` or `C-Data` issue labels.
+- `concurrency-resource`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `scope`. Matches code locks (excluding dependency lockfiles), mutexes, workers, queues, schedulers, streams, watchers, processes, executors, pools, cancellation, and disposal.
+- `performance`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `scope`. Matches indexes (excluding bare `index.*` entrypoints), embeddings, matrices, vectors, retrieval, search, queries, scans, sweeps, caches, batching, virtualized grids, and benchmarks.
+- `ui-ux-accessibility`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `scope`. Matches `apps/web/**`, `apps/renderer/**`, `**/ui/**`, `**/views/**`, `**/components/**`, `**/pages/**`, `design/**`, UI stylesheets/templates (`*.css`, `*.scss`, `*.html`, `*.tsx`, `*.jsx`, `*.vue`, `*.svelte`, `*.xaml`, `*.axaml`), and the `C-Frontend` issue label.
+- `error-observability`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `scope`. Matches doctor, health, diagnostics, errors, loggers, telemetry, metrics, and tracing.
+- `tests-quality`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `scope`. Matches test directories, fixtures, and polyglot test files.
+- `docs-instructions`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `scope`, `tier` `economy`. Matches `README*`, `CONTRIBUTING*`, `AGENTS.md`, `CLAUDE.md`, and `docs/**/*.md`.
+- `release-ci-supply-chain`: `required` `when-matched`, runner `local-host`, `rereview` `delta`, carry-forward `config`. Matches CI workflows, `.npmrc`, polyglot dependency manifests/lockfiles, Dockerfiles, and release/publish files.
+
+Dynamic `when-matched` lanes activate in risk-priority order up to the active-focus cap (`6` lanes including always-on lanes).
+
+To customize lanes in `.qube/aie/config.json`, list only the entries you want to change in `policy.reviews.lanes`:
+
+- Entries merge onto the built-in catalog by default (`policy.reviews.laneCatalog: "builtin"`). Unmentioned built-in lanes remain active.
+- `match` patterns extend the built-in patterns by default (`"matchMode": "extend"`). Set `"matchMode": "replace"` on a lane to replace its built-in patterns.
+- Set `"optOut": true` on a lane entry to disable that built-in lane.
+- Set `policy.reviews.laneCatalog` to `"custom"` to use only the lanes listed in `policy.reviews.lanes`.
 
 ### Convergence
 

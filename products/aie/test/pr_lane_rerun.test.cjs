@@ -90,6 +90,7 @@ describe('pr lane rerun', () => {
     config.reviewMode = 'isolated';
     config.reviewAdapter = 'local';
     config.reviewProfile = 'local-focused';
+    config.reviewLaneCatalog = 'custom';
     config.reviewRoute = { host: 'grok-build', tier: 'review', timeoutSeconds: 60, maxTurns: 4 };
     config.reviewModels.review['grok-build'] = { model: 'grok-4.5', effort: null };
     config.reviewLanes = [defaultFreshSetupLanes().find(lane => lane.id === 'code-quality')];
@@ -152,6 +153,7 @@ describe('pr lane rerun', () => {
     config.reviewMode = 'isolated';
     config.reviewAdapter = 'local';
     config.reviewProfile = 'local-focused';
+    config.reviewLaneCatalog = 'custom';
     config.reviewRoute = { host: 'claude-code', tier: 'review', timeoutSeconds: 60, maxTurns: 4 };
     config.reviewModels.review['claude-code'] = { model: 'claude-test', effort: null };
     config.reviewLanes = [defaultFreshSetupLanes().find(lane => lane.id === 'code-quality')];

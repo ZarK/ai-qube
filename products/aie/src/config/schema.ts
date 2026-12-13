@@ -2,7 +2,8 @@ import { validateBranchPattern } from '../core/branch_rules.js';
 import { isolatedReviewHostPackageName, isRegisteredReviewHost, unregisteredIsolatedReviewHostMessage } from '../app/review_host_adapters.js';
 import { defaultCarryForwardContext, defaultLaneModelTier } from '../review_focus.js';
 import { gitLabConnectionContract, githubConnectionContract, jenkinsConnectionContract, jiraConnectionContract, linearConnectionContract, type ConnectionContract } from '@tjalve/qube-core';
-import { REVIEW_MODEL_HOST_IDS, type ReviewContextSources, type ReviewFailoverPolicy, type ReviewLanePolicy, type ReviewLaneRequiredMode, type ReviewLaneRereviewMode, type ReviewModelTierId, type ReviewModelsPolicy, type ReviewProfileKind, type ReviewPromptFragments, type ReviewRoutePolicy, type ReviewSeverityThreshold, type ShippingPolicy } from '../core/policy.js';
+import { REVIEW_MODEL_HOST_IDS, type ReviewContextSources, type ReviewFailoverPolicy, type ReviewLaneCatalogMode, type ReviewLaneMatchMode, type ReviewLanePolicy, type ReviewLaneRequiredMode, type ReviewLaneRereviewMode, type ReviewModelTierId, type ReviewModelsPolicy, type ReviewProfileKind, type ReviewPromptFragments, type ReviewRoutePolicy, type ReviewSeverityThreshold, type ShippingPolicy } from '../core/policy.js';
+import { builtinFocusedReviewLane } from './review_lane_catalog.js';
 import {
   defaultModelRoutingPolicy,
   isModelRoutingHost,
@@ -301,6 +302,20 @@ function readContextSources(value: unknown, defaultValue: ReviewContextSources, 
   };
 }
 
+function readReviewMatchMode(value: unknown, path: string, errors: ValidationError[]): ReviewLaneMatchMode | undefined {
+  if (value === undefined) return undefined;
+  if (value === 'extend' || value === 'replace') return value;
+  errors.push({ kind: 'invalid', path, message: `${path} must be "extend" or "replace"` });
+  return undefined;
+}
+
+function readReviewLaneCatalog(value: unknown, path: string, errors: ValidationError[]): ReviewLaneCatalogMode | undefined {
+  if (value === undefined) return undefined;
+  if (value === 'builtin' || value === 'custom') return value;
+  errors.push({ kind: 'invalid', path, message: `${path} must be "builtin" or "custom"` });
+  return undefined;
+}
+
 function readReviewLanes(value: unknown, defaultValue: ReviewLanePolicy[], path: string, errors: ValidationError[]): ReviewLanePolicy[] {
   if (value === undefined) return defaultValue.map(lane => ({ ...lane, match: [...lane.match], prompt: [...lane.prompt], tools: [...lane.tools] }));
   if (!Array.isArray(value)) {
@@ -314,30 +329,33 @@ function readReviewLanes(value: unknown, defaultValue: ReviewLanePolicy[], path:
       errors.push({ kind: 'invalid', path: lanePath, message: `${lanePath} must be an object` });
       return;
     }
-    rejectUnknownKeys(entry, ['id', 'required', 'match', 'severityThreshold', 'prompt', 'tools', 'runner', 'command', 'rereview', 'route', 'carryForwardContext', 'tier', 'suppress', 'maxAdvisoryFindings', 'optOut'], lanePath, errors);
+    rejectUnknownKeys(entry, ['id', 'required', 'match', 'matchMode', 'severityThreshold', 'prompt', 'tools', 'runner', 'command', 'rereview', 'route', 'carryForwardContext', 'tier', 'suppress', 'maxAdvisoryFindings', 'optOut'], lanePath, errors);
     const id = typeof entry.id === 'string' && entry.id.trim() !== '' ? entry.id.trim() : undefined;
     if (!id) {
       errors.push({ kind: 'invalid', path: `${lanePath}.id`, message: `${lanePath}.id must be a non-empty string` });
       return;
     }
-    const runner = readReviewRunner(entry.runner, 'manual-evidence', `${lanePath}.runner`, errors);
+    const builtin = builtinFocusedReviewLane(id);
+    const runner = readReviewRunner(entry.runner, builtin?.runner ?? 'manual-evidence', `${lanePath}.runner`, errors);
     const command = readOptionalNonEmptyString(entry, 'command', `${lanePath}.command`, errors);
     const route = readReviewRoute(entry.route, `${lanePath}.route`, errors);
     if (route && runner !== 'local-host') errors.push({ kind: 'invalid', path: `${lanePath}.route`, message: `${lanePath}.route requires runner "local-host"` });
     if (route && command) errors.push({ kind: 'invalid', path: `${lanePath}.route`, message: `${lanePath}.route cannot be combined with command; routed hosts use fixed QUBE invocation adapters` });
+    const matchMode = readReviewMatchMode(entry.matchMode, `${lanePath}.matchMode`, errors);
     lanes.push({
       id,
-      required: readReviewRequiredMode(entry.required, 'when-matched', `${lanePath}.required`, errors),
+      required: readReviewRequiredMode(entry.required, builtin?.required ?? 'when-matched', `${lanePath}.required`, errors),
       match: readStringArray(entry, 'match', [], lanePath, errors),
-      severityThreshold: readReviewSeverity(entry.severityThreshold, 'high', `${lanePath}.severityThreshold`, errors),
+      ...(matchMode !== undefined ? { matchMode } : {}),
+      severityThreshold: readReviewSeverity(entry.severityThreshold, builtin?.severityThreshold ?? 'high', `${lanePath}.severityThreshold`, errors),
       prompt: readStringArray(entry, 'prompt', [], lanePath, errors),
       tools: readStringArray(entry, 'tools', [], lanePath, errors),
       runner,
       command,
-      rereview: readReviewRereviewMode(entry.rereview, defaultRereviewMode(id), `${lanePath}.rereview`, errors),
+      rereview: readReviewRereviewMode(entry.rereview, builtin?.rereview ?? defaultRereviewMode(id), `${lanePath}.rereview`, errors),
       route,
-      carryForwardContext: readCarryForwardContext(entry.carryForwardContext, defaultCarryForwardContext(id), `${lanePath}.carryForwardContext`, errors),
-      tier: readLaneModelTier(entry.tier, defaultLaneModelTier(id), `${lanePath}.tier`, errors),
+      carryForwardContext: readCarryForwardContext(entry.carryForwardContext, builtin?.carryForwardContext ?? defaultCarryForwardContext(id), `${lanePath}.carryForwardContext`, errors),
+      tier: readLaneModelTier(entry.tier, builtin?.tier ?? defaultLaneModelTier(id), `${lanePath}.tier`, errors),
       suppress: readStringArray(entry, 'suppress', [], lanePath, errors),
       maxAdvisoryFindings: entry.maxAdvisoryFindings === undefined || entry.maxAdvisoryFindings === null
         ? null
@@ -988,7 +1006,8 @@ function readReviews(value: unknown, defaultValue: ReviewConfig, errors: Validat
       localAgents: [...defaultValue.localAgents],
     };
   }
-  rejectUnknownKeys(value, ['adapter', 'mode', 'profile', 'severityThreshold', 'promptFragments', 'contextSources', 'lanes', 'sources', 'agents', 'localAgents', 'waitMinutes', 'concurrency', 'requestText', 'carryForwardPublish', 'nitCap', 'deltaFullEvery', 'models', 'route', 'failover'], 'policy.reviews', errors);
+  rejectUnknownKeys(value, ['adapter', 'mode', 'profile', 'severityThreshold', 'promptFragments', 'contextSources', 'lanes', 'laneCatalog', 'sources', 'agents', 'localAgents', 'waitMinutes', 'concurrency', 'requestText', 'carryForwardPublish', 'nitCap', 'deltaFullEvery', 'models', 'route', 'failover'], 'policy.reviews', errors);
+  const laneCatalog = readReviewLaneCatalog(value.laneCatalog, 'policy.reviews.laneCatalog', errors);
   const reviews: ReviewConfig = {
     adapter: readReviewAdapter(value.adapter, defaultValue.adapter, 'policy.reviews.adapter', errors),
     mode: readReviewMode(value.mode, defaultValue.mode, 'policy.reviews.mode', errors),
@@ -997,6 +1016,7 @@ function readReviews(value: unknown, defaultValue: ReviewConfig, errors: Validat
     promptFragments: readPromptFragments(value.promptFragments, defaultValue.promptFragments, 'policy.reviews.promptFragments', errors),
     contextSources: readContextSources(value.contextSources, defaultValue.contextSources, 'policy.reviews.contextSources', errors),
     lanes: readReviewLanes(value.lanes, defaultValue.lanes, 'policy.reviews.lanes', errors),
+    ...(laneCatalog !== undefined ? { laneCatalog } : {}),
     sources: readReviewSources(value.sources, defaultValue.sources, 'policy.reviews.sources', errors),
     agents: readStringArray(value, 'agents', defaultValue.agents, 'policy.reviews', errors),
     localAgents: readStringArray(value, 'localAgents', defaultValue.localAgents, 'policy.reviews', errors),
