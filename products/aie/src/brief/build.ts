@@ -216,7 +216,7 @@ function buildLayout(layout: RepoLayoutInspection | undefined, issueText: string
   return { owningProjects, omittedProjects, boundaryRules, doNotEditPaths, omittedDoNotEditPaths, derived };
 }
 
-export function buildImplementationBrief(input: { issueNumber: number; title: string; body: string; config: Config; layout?: RepoLayoutInspection; repoRoot?: string }): ImplementationBrief {
+export function buildImplementationBrief(input: { issueNumber: number; title: string; body: string; issueLabels?: readonly string[]; config: Config; layout?: RepoLayoutInspection; repoRoot?: string }): ImplementationBrief {
   const issueText = `${input.title}\n${input.body}`;
   const criteria = parseChecklist(input.body).items;
   const obligations: BriefObligation[] = criteria
@@ -231,7 +231,7 @@ export function buildImplementationBrief(input: { issueNumber: number; title: st
   const riskCards = cards.map(card => ({ id: card.id, title: card.title, implementerFace: card.implementerFace.trim() }));
   const repoLearnings = selectImplementerLearnings({ repoRoot: input.repoRoot, paths: expectedPaths });
 
-  const expectedLanes: BriefLane[] = activeLocalReviewFocusesForConfig(input.config, expectedPaths)
+  const expectedLanes: BriefLane[] = activeLocalReviewFocusesForConfig(input.config, expectedPaths, input.issueLabels)
     .map(lane => ({ lane, heuristic: LANE_HEURISTIC_DIGESTS[lane] }));
 
   const negativeSet = new Set<string>();

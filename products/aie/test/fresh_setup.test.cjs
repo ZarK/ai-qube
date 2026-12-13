@@ -59,9 +59,15 @@ describe('fresh setup defaults', () => {
     assert.deepEqual(lanes.map(lane => `${lane.id}:${lane.required}`), [
       'issue-compliance:always',
       'code-quality:always',
+      'security:when-matched',
+      'data-database:when-matched',
+      'concurrency-resource:when-matched',
       'performance:when-matched',
       'ui-ux-accessibility:when-matched',
-      'security:when-matched',
+      'error-observability:when-matched',
+      'tests-quality:when-matched',
+      'docs-instructions:when-matched',
+      'release-ci-supply-chain:when-matched',
     ]);
     assert.deepEqual(lanes.find(lane => lane.id === 'security').match, [...FRESH_SETUP_SECURITY_MATCH]);
     assert.ok(pkg.files.includes('docs/review-modes.md'));
@@ -127,6 +133,7 @@ describe('fresh setup defaults', () => {
     assert.equal(config.reviewProfile, 'local-focused');
     assert.deepEqual(config.reviewAgents, []);
     assert.deepEqual(config.localReviewAgents, []);
+    assert.deepEqual(config.reviewLanes, []);
     assert.deepEqual(config.reviewSources, [{
       id: 'local-lanes',
       identity: 'lane',
@@ -236,6 +243,7 @@ describe('fresh setup defaults', () => {
 
     assert.equal(config.reviewMode, 'external');
     assert.equal(config.reviewAdapter, 'github');
+    assert.deepEqual(config.reviewLanes, []);
     assert.deepEqual(config.reviewSources, [{
       id: 'provider-reviewers',
       identity: 'reviewer',
@@ -275,19 +283,25 @@ describe('fresh setup defaults', () => {
     assert.deepEqual(collectSetupDoctorRecommendations(noBrowserRepo, disabled), []);
   });
 
-  it('keeps the default lane factory aligned with the written isolated lanes', () => {
+  it('keeps the default lane factory aligned with the built-in dynamic catalog', () => {
     assert.deepEqual(defaultFreshSetupLanes().map(lane => lane.id), [
       'issue-compliance',
       'code-quality',
+      'security',
+      'data-database',
+      'concurrency-resource',
       'performance',
       'ui-ux-accessibility',
-      'security',
+      'error-observability',
+      'tests-quality',
+      'docs-instructions',
+      'release-ci-supply-chain',
     ]);
     const routed = defaultFreshSetupLanes('grok-build');
     assert.equal(routed.find(lane => lane.id === 'security').route.host, 'grok-build');
     const activated = activeLocalReviewFocusesForConfig({
       reviewProfile: 'local-focused',
-      reviewLanes: routed,
+      reviewLanes: [],
     }, [
       'src/queue/worker.ts',
       'src/api/routes.ts',
@@ -297,9 +311,10 @@ describe('fresh setup defaults', () => {
     assert.deepEqual([...activated], [
       'issue-compliance',
       'code-quality',
-      'performance',
-      'ui-ux-accessibility',
       'security',
+      'concurrency-resource',
+      'ui-ux-accessibility',
+      'release-ci-supply-chain',
     ]);
   });
 

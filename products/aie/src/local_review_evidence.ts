@@ -185,7 +185,6 @@ interface LocalReviewPublishEvidence {
 export const CORE_REVIEW_FOCUSES: readonly LocalReviewLaneId[] = [
   'issue-compliance',
   'code-quality',
-  'performance',
 ];
 
 export const REQUIRED_LOCAL_REVIEW_LANES: readonly LocalReviewLaneId[] = [

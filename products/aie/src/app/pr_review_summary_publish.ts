@@ -3,7 +3,7 @@ import { isAbsolute, join, relative } from 'node:path';
 import { normalizeReviewFinding, reviewFindingKey, type ReviewFinding, type ReviewRepositoryRef, type ReviewRoundDeltaInput, type ReviewRoundStatusLane } from '@tjalve/qube-core';
 import type { Config } from '../config/index.js';
 import { COMPREHENSIVE_LOCAL_REVIEW_LANES, gitChangedPathsSync, verifyTrustedStoreChain, type LocalReviewLaneId } from '../local_review_evidence.js';
-import { activeLocalReviewFocusesForConfig, reviewLanePublicationPolicy } from '../review_focus.js';
+import { activeLocalReviewFocusesForConfig, effectiveReviewLanes, reviewLanePublicationPolicy } from '../review_focus.js';
 import { reviewRoundId } from '../review_round.js';
 import { createReviewForgeProvider } from '../providers/review_forge_adapters.js';
 import type { ReviewForgeProvider, ReviewForgeRoundSummaryPublishResult } from '../providers/review_forge_provider.js';
@@ -353,7 +353,7 @@ export async function runPrReviewSummaryPublishService(config: Config, options: 
     changedPaths: options.changedPaths,
     deltaBaseRef: options.deltaBaseRef ?? `${config.baseRemote}/${config.baseBranch}`,
     nitCap: options.nitCap ?? config.reviewNitCap,
-    ...reviewLanePublicationPolicy(config.reviewLanes),
+    ...reviewLanePublicationPolicy(effectiveReviewLanes(config)),
   });
 }
 

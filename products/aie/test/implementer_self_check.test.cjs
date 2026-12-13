@@ -9,9 +9,10 @@ function lanePolicy(id, required, match) {
   return { id, required, match, severityThreshold: 'high', prompt: [], tools: [], runner: 'local-host', rereview: 'delta' };
 }
 
-function configWith(lanes) {
+function configWith(lanes, laneCatalog = 'custom') {
   const config = structuredClone(getDefaults());
   config.reviewProfile = 'local-focused';
+  config.reviewLaneCatalog = laneCatalog;
   config.reviewLanes = lanes;
   return config;
 }
@@ -170,17 +171,16 @@ describe('implementer self-check', () => {
     ]);
   });
 
-  it('falls back to profile lanes when no lanes are configured', () => {
+  it('activates built-in dynamic lanes when no lanes are configured in local-focused mode', () => {
     const selfCheck = buildImplementerSelfCheck({
-      config: configWith([]),
+      config: configWith([], 'builtin'),
       changedPaths: ['docs/notes.md'],
     });
-    assert.ok(selfCheck.lanes.length > 0);
-    for (const lane of selfCheck.lanes) {
-      assert.equal(lane.activated, true);
-      assert.equal(lane.reason, 'required by the review profile');
-      assert.ok(lane.digest.length > 0);
-    }
+    const activated = selfCheck.lanes.filter(lane => lane.activated);
+    assert.deepEqual(activated.map(lane => lane.lane), ['issue-compliance', 'code-quality', 'docs-instructions']);
+    assert.equal(activated.find(lane => lane.lane === 'issue-compliance').reason, 'required for every head');
+    assert.equal(activated.find(lane => lane.lane === 'docs-instructions').reason, 'changed paths matched its patterns');
+    assert.ok(selfCheck.lanes.every(lane => lane.digest.length > 0));
   });
 
   it('is deterministic across runs', () => {

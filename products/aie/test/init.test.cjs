@@ -8,6 +8,7 @@ const { join, posix: pathPosix } = require('node:path');
 
 const { buildInitPlan, runInit } = require('../dist/init/index.js');
 const { configToFileShape, getDefaults, userConfigPath, validateConfig } = require('../dist/config/index.js');
+const { resolveModelReviewPlan } = require('../dist/app/local_review_runner.js');
 const { renderAgentInstructions, renderMakeItSoCommand, renderMakeItSoSkill } = require('../dist/init_content.js');
 const { getAgentHostProfiles } = require('../dist/agent_hosts.js');
 const { renderManagedSection } = require('../dist/managed_file.js');
@@ -1784,7 +1785,10 @@ describe('init command metadata', () => {
     const config = JSON.parse(readFileSync(join(repo, '.qube', 'aie', 'config.json'), 'utf8'));
     assert.equal(config.policy.reviews.route.host, 'cursor');
     assert.equal(Object.hasOwn(config.policy.reviews.route, 'model'), false);
-    assert.equal(config.policy.reviews.lanes.find(lane => lane.id === 'security').route.host, 'cursor');
+    assert.deepEqual(config.policy.reviews.lanes, []);
+    const validated = validateConfig(config);
+    assert.equal(validated.ok, true);
+    assert.equal(resolveModelReviewPlan(validated.config, 'security').host, 'cursor');
   });
 
   it('rejects an isolated review harness with no registered adapter', () => {
@@ -1854,7 +1858,7 @@ describe('init command metadata', () => {
     assert.equal(parsed.ok, true);
     const config = JSON.parse(readFileSync(join(repo, '.qube', 'aie', 'config.json'), 'utf8'));
     assert.equal(config.policy.reviews.route.host, 'cursor');
-    assert.equal(config.policy.reviews.lanes.find(lane => lane.id === 'security').route.host, 'cursor');
+    assert.deepEqual(config.policy.reviews.lanes, []);
     assert.equal(parsed.actions.find(action => action.id === 'config').status, 'skipped');
   });
 
@@ -1894,8 +1898,10 @@ describe('init command metadata', () => {
     assert.equal(isolatedConfig.policy.reviews.profile, 'local-focused');
     assert.equal(isolatedConfig.policy.reviews.route.host, 'cursor');
     assert.deepEqual(isolatedConfig.policy.reviews.localAgents, []);
-    assert.ok(isolatedConfig.policy.reviews.lanes.length > 0);
-    assert.equal(isolatedConfig.policy.reviews.lanes.find(lane => lane.id === 'security').route.host, 'cursor');
+    assert.deepEqual(isolatedConfig.policy.reviews.lanes, []);
+    const validatedIsolated = validateConfig(isolatedConfig);
+    assert.equal(validatedIsolated.ok, true);
+    assert.equal(resolveModelReviewPlan(validatedIsolated.config, 'security').host, 'cursor');
     assert.equal(isolatedConfig.policy.branch.baseBranch, 'develop');
     assert.equal(isolatedConfig.policy.audit.manualUiAudit, false);
     assert.deepEqual(isolatedConfig.policy.reviews.models.review.codex, { model: 'custom-review-model', effort: 'high' });

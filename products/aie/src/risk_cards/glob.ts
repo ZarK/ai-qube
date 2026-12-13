@@ -7,11 +7,12 @@ const patternRegexCache = new Map<string, RegExp | true>();
 
 function patternToRegex(pattern: string): RegExp | true {
   const normalizedPattern = normalizePath(pattern);
-  const cached = patternRegexCache.get(normalizedPattern);
+  const cacheKey = normalizedPattern.toLowerCase();
+  const cached = patternRegexCache.get(cacheKey);
   if (cached) return cached;
   if (normalizedPattern === "**" || normalizedPattern === "**/*") {
     if (patternRegexCache.size >= PATTERN_REGEX_CACHE_LIMIT) patternRegexCache.clear();
-    patternRegexCache.set(normalizedPattern, true);
+    patternRegexCache.set(cacheKey, true);
     return true;
   }
   let regex = "";
@@ -32,13 +33,13 @@ function patternToRegex(pattern: string): RegExp | true {
     else regex += char.replace(/[.+^${}()|[\]\\]/g, "\\$&");
     index += 1;
   }
-  const compiled = new RegExp(`^${regex}$`);
+  const compiled = new RegExp(`^${regex}$`, "i");
   if (patternRegexCache.size >= PATTERN_REGEX_CACHE_LIMIT) patternRegexCache.clear();
-  patternRegexCache.set(normalizedPattern, compiled);
+  patternRegexCache.set(cacheKey, compiled);
   return compiled;
 }
 
-/** Simple glob matcher shared with review-lane activation semantics. */
+/** Case-insensitive glob matcher shared across review-lane and risk-card activation. */
 export function simpleGlobMatch(path: string, pattern: string): boolean {
   const normalizedPath = normalizePath(path);
   const matcher = patternToRegex(pattern);

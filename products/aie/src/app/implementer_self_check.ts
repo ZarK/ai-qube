@@ -2,7 +2,7 @@ import type { Config } from '../config/index.js';
 import { getCriterionIdentity, type CriterionIdentity } from '../checklist.js';
 import type { LocalReviewLaneId } from '../local_review_evidence.js';
 import type { IssueChecklistSummary } from './issue_checklist.js';
-import { activeLocalReviewFocusesForConfig, LANE_HEURISTIC_DIGESTS, pathsTouchPatterns } from '../review_focus.js';
+import { activeLocalReviewFocusesForConfig, effectiveReviewLanes, LANE_HEURISTIC_DIGESTS, laneMatchesChangedScope } from '../review_focus.js';
 import { formatImplementerLearningsLines, selectImplementerLearnings, type ImplementerLearningsSection } from '../implementer_learnings.js';
 import { selectRiskCards } from '../risk_cards/index.js';
 import { readCriterionProof } from './criterion_proof.js';
@@ -86,16 +86,17 @@ function laneReason(input: { required: string; activated: boolean; matched: bool
   return 'did not activate: not required for this head';
 }
 
-export function buildImplementerSelfCheck(input: { config: Config; changedPaths: readonly string[]; issueChecklists?: readonly IssueChecklistSummary[]; prBody?: string; repoRoot?: string }): ImplementerSelfCheck {
-  const activeLanes = new Set(activeLocalReviewFocusesForConfig(input.config, input.changedPaths));
+export function buildImplementerSelfCheck(input: { config: Config; changedPaths: readonly string[]; issueLabels?: readonly string[]; issueChecklists?: readonly IssueChecklistSummary[]; prBody?: string; repoRoot?: string }): ImplementerSelfCheck {
+  const issueLabels = input.issueLabels ?? [];
+  const activeLanes = new Set(activeLocalReviewFocusesForConfig(input.config, input.changedPaths, issueLabels));
   const lanes: SelfCheckLane[] = [];
   const seen = new Set<string>();
-  for (const lane of input.config.reviewLanes) {
+  for (const lane of effectiveReviewLanes(input.config)) {
     const laneId = lane.id as LocalReviewLaneId;
-    if (!(laneId in LANE_HEURISTIC_DIGESTS) || seen.has(laneId)) continue;
+    if (lane.optOut === true || !(laneId in LANE_HEURISTIC_DIGESTS) || seen.has(laneId)) continue;
     seen.add(laneId);
     const activated = activeLanes.has(laneId);
-    const matched = lane.match.length > 0 && pathsTouchPatterns(input.changedPaths, lane.match);
+    const matched = laneMatchesChangedScope(lane, input.changedPaths, issueLabels);
     lanes.push({ lane: laneId, digest: LANE_HEURISTIC_DIGESTS[laneId], activated, reason: laneReason({ required: lane.required, activated, matched }) });
   }
   for (const laneId of activeLanes) {

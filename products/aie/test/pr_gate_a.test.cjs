@@ -657,6 +657,7 @@ describe('PR gate service: planning and evidence', { concurrency: 4 }, () => {
     const repo = makeGitRepo();
     const config = localReviewConfig();
     config.reviewProfile = 'local-focused';
+    config.reviewLaneCatalog = 'custom';
     config.reviewLanes = [
       {
         id: 'security',
