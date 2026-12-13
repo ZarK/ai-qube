@@ -162,6 +162,23 @@ describe('review focus selection', () => {
       }),
       ['issue-compliance', 'code-quality', 'error-observability'],
     );
+
+    // Verify camelCase, snake_case, and kebab-case filenames match identically across languages.
+    for (const variantPaths of [
+      ['src/copyDescriptorIndex.ts', 'src/librarySchema.ts'],
+      ['src/copy_descriptor_index.py', 'src/library_schema.sql'],
+      ['src/copy-descriptor-index.ts', 'src/library-schema.sql'],
+    ]) {
+      assert.deepEqual(
+        activeLocalReviewFocuses({
+          profile: 'local-focused',
+          lanes: [],
+          changedPaths: variantPaths,
+        }),
+        ['issue-compliance', 'code-quality', 'data-database', 'performance'],
+        `${variantPaths.join(', ')} must activate data-database and performance`,
+      );
+    }
   });
 
   it('avoids false positives on benign entrypoints, dependency lockfiles, and substring collisions', () => {
@@ -189,6 +206,8 @@ describe('review focus selection', () => {
     // Dependency lockfiles must trigger security and release-ci-supply-chain, never concurrency-resource.
     for (const lockfile of ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lock', 'Cargo.lock', 'uv.lock']) {
       const focuses = activeLocalReviewFocuses({ profile: 'local-focused', lanes: [], changedPaths: [lockfile] });
+      assert.ok(focuses.includes('security'), `${lockfile} must activate security`);
+      assert.ok(focuses.includes('release-ci-supply-chain'), `${lockfile} must activate release-ci-supply-chain`);
       assert.equal(focuses.includes('concurrency-resource'), false, `${lockfile} must not trigger concurrency-resource`);
     }
   });

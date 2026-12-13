@@ -145,7 +145,7 @@ export function pathsTouchPatterns(paths: readonly string[], patterns: readonly 
   return sharedPathsTouchPatterns(paths, patterns);
 }
 
-function issueLabelsMatchLane(lane: ReviewLanePolicy, issueLabels: readonly string[]): boolean {
+export function issueLabelsMatchLane(lane: ReviewLanePolicy, issueLabels: readonly string[]): boolean {
   if (issueLabels.length === 0 || lane.matchMode === 'replace') return false;
   const targetLabels = BUILTIN_LANE_ISSUE_LABELS[lane.id as LocalReviewLaneId];
   if (!targetLabels || targetLabels.length === 0) return false;

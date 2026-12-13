@@ -183,6 +183,17 @@ describe('implementer self-check', () => {
     assert.ok(selfCheck.lanes.every(lane => lane.digest.length > 0));
   });
 
+  it('reports issue-label activation accurately when no changed path matched', () => {
+    const selfCheck = buildImplementerSelfCheck({
+      config: configWith([], 'builtin'),
+      changedPaths: ['src/app.ts'],
+      issueLabels: ['C-Database'],
+    });
+    const dbLane = selfCheck.lanes.find(lane => lane.lane === 'data-database');
+    assert.equal(dbLane.activated, true);
+    assert.equal(dbLane.reason, 'issue labels matched its policy');
+  });
+
   it('is deterministic across runs', () => {
     const input = {
       config: configWith([lanePolicy('code-quality', 'always', ['**/*']), lanePolicy('security', 'when-matched', ['**/*.ts'])]),

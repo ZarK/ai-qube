@@ -2,7 +2,7 @@ import type { Config } from '../config/index.js';
 import { getCriterionIdentity, type CriterionIdentity } from '../checklist.js';
 import type { LocalReviewLaneId } from '../local_review_evidence.js';
 import type { IssueChecklistSummary } from './issue_checklist.js';
-import { activeLocalReviewFocusesForConfig, effectiveReviewLanes, LANE_HEURISTIC_DIGESTS, laneMatchesChangedScope } from '../review_focus.js';
+import { activeLocalReviewFocusesForConfig, effectiveReviewLanes, issueLabelsMatchLane, LANE_HEURISTIC_DIGESTS, pathsTouchPatterns } from '../review_focus.js';
 import { formatImplementerLearningsLines, selectImplementerLearnings, type ImplementerLearningsSection } from '../implementer_learnings.js';
 import { selectRiskCards } from '../risk_cards/index.js';
 import { readCriterionProof } from './criterion_proof.js';
@@ -74,14 +74,16 @@ export function buildRequirementSelfCheck(input: { issueChecklists: readonly Iss
   return requirements.sort((first, second) => rank(first) - rank(second));
 }
 
-function laneReason(input: { required: string; activated: boolean; matched: boolean }): string {
+function laneReason(input: { required: string; activated: boolean; pathMatched: boolean; labelMatched: boolean }): string {
   if (input.activated) {
-    return input.required === 'always' ? 'required for every head' : 'changed paths matched its patterns';
+    if (input.required === 'always') return 'required for every head';
+    if (!input.pathMatched && input.labelMatched) return 'issue labels matched its policy';
+    return 'changed paths matched its patterns';
   }
   if (input.required === 'when-matched') {
-    return input.matched
-      ? 'did not activate: matched changed paths but was displaced by the active-focus cap'
-      : 'did not activate: no changed paths matched its patterns';
+    if (input.pathMatched) return 'did not activate: matched changed paths but was displaced by the active-focus cap';
+    if (input.labelMatched) return 'did not activate: matched issue labels but was displaced by the active-focus cap';
+    return 'did not activate: no changed paths matched its patterns';
   }
   return 'did not activate: not required for this head';
 }
@@ -96,8 +98,9 @@ export function buildImplementerSelfCheck(input: { config: Config; changedPaths:
     if (lane.optOut === true || !(laneId in LANE_HEURISTIC_DIGESTS) || seen.has(laneId)) continue;
     seen.add(laneId);
     const activated = activeLanes.has(laneId);
-    const matched = laneMatchesChangedScope(lane, input.changedPaths, issueLabels);
-    lanes.push({ lane: laneId, digest: LANE_HEURISTIC_DIGESTS[laneId], activated, reason: laneReason({ required: lane.required, activated, matched }) });
+    const pathMatched = lane.match.length > 0 && pathsTouchPatterns(input.changedPaths, lane.match);
+    const labelMatched = issueLabelsMatchLane(lane, issueLabels);
+    lanes.push({ lane: laneId, digest: LANE_HEURISTIC_DIGESTS[laneId], activated, reason: laneReason({ required: lane.required, activated, pathMatched, labelMatched }) });
   }
   for (const laneId of activeLanes) {
     if (seen.has(laneId)) continue;
