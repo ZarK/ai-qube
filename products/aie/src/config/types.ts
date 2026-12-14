@@ -1,4 +1,4 @@
-import type { ExecutorPolicy, ReviewAdapterKind, ReviewContextSources, ReviewFailoverPolicy, ReviewLanePolicy, ReviewModelsPolicy, ReviewMode, ReviewProfileKind, ReviewPromptFragments, ReviewRoutePolicy, ReviewSeverityThreshold, ShippingPolicy } from '../core/policy.js';
+import type { ExecutorPolicy, ReviewAdapterKind, ReviewContextSources, ReviewFailoverPolicy, ReviewLaneCatalogMode, ReviewLanePolicy, ReviewModelsPolicy, ReviewMode, ReviewProfileKind, ReviewPromptFragments, ReviewRoutePolicy, ReviewSeverityThreshold, ShippingPolicy } from '../core/policy.js';
 import type { ModelRoutingPolicy } from '../core/model_routing.js';
 import type { LayeredConfigSource } from '@tjalve/qube-core';
 
@@ -165,6 +165,7 @@ export interface ReviewConfig {
   promptFragments: ReviewPromptFragments;
   contextSources: ReviewContextSources;
   lanes: ReviewLanePolicy[];
+  laneCatalog?: ReviewLaneCatalogMode;
   sources: ReviewSourceConfig[];
   agents: string[];
   localAgents: string[];
@@ -260,6 +261,7 @@ export interface Config extends ConfigFileShape {
   reviewPromptFragments: ReviewPromptFragments;
   reviewContextSources: ReviewContextSources;
   reviewLanes: ReviewLanePolicy[];
+  reviewLaneCatalog: ReviewLaneCatalogMode;
   reviewSources: ReviewSourceConfig[];
   localReviewAgents: string[];
   reviewWaitMinutes: number;

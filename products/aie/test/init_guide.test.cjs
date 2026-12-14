@@ -18,6 +18,7 @@ const {
 const { applyQuestionAnswersToPolicy, buildInitQuestions, detectGuideMachine, isolatedReviewHostsOnMachine, recommendedReviewMode } = require('../dist/init/questions.js');
 const { listInitExternalReviewers, resolveInitExternalReviewers, resolveInitReviewBackup, resolveInitReviewModels } = require('../dist/init/review_selections.js');
 const { configToFileShape, formatUserReviewPublisherFile, getDefaults, userReviewPublisherPath, validateConfig } = require('../dist/config/index.js');
+const { activeLocalReviewFocusesForConfig, effectiveReviewLanes } = require('../dist/review_focus.js');
 
 function makeGitRepo() {
   const repo = cloneGitRepo('committed', 'aie-init-guide-');
@@ -728,14 +729,9 @@ describe('init guide CLI and doctor-clean setup', () => {
     if (parsed.setupSummary.reviewMode === 'isolated') {
       assert.equal(config.config.reviewAdapter, 'local');
       assert.equal(config.config.reviewProfile, 'local-focused');
-      assert.deepEqual(config.config.reviewLanes.map(lane => lane.id), [
-        'issue-compliance',
-        'code-quality',
-        'performance',
-        'ui-ux-accessibility',
-        'security',
-      ]);
-      assert.equal(config.config.reviewLanes.find(lane => lane.id === 'security').required, 'when-matched');
+      assert.deepEqual(config.config.reviewLanes, []);
+      assert.equal(effectiveReviewLanes(config.config).find(lane => lane.id === 'security').required, 'when-matched');
+      assert.ok(activeLocalReviewFocusesForConfig(config.config, ['src/auth.ts']).includes('security'));
     } else {
       assert.equal(parsed.setupSummary.reviewMode, 'external');
       assert.equal(config.config.reviewAdapter, 'github');

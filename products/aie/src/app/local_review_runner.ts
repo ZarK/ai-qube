@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Config } from '../config/index.js';
 import { REVIEW_MODEL_HOST_IDS, type ReviewLanePolicy, type ReviewModelHostId, type RoutedReviewHostId } from '../core/policy.js';
-import { activeLocalReviewFocusesForConfig, defaultCarryForwardContext, defaultLaneModelTier, resolveLaneModelTier } from '../review_focus.js';
+import { activeLocalReviewFocusesForConfig, defaultCarryForwardContext, defaultLaneModelTier, effectiveReviewLanes, resolveLaneModelTier } from '../review_focus.js';
 import { classifyApprovedLaneDelta, type DeltaTriageLaneResult } from '../review_delta_triage.js';
 import { selectReviewScope, readPriorLaneHistory, type ReviewScopeSelection } from './review_delta_scope.js';
 import { readCurrentHeadLaneEvidence, type LocalReviewLaneId, type LocalReviewProfile } from '../local_review_evidence.js';
@@ -145,6 +145,7 @@ interface LocalReviewRunnerInput {
   exec?: PrGateExec;
   contextLines?: readonly string[];
   changedPaths?: readonly string[];
+  issueLabels?: readonly string[];
   /** Issue/PR titles used only for risk-card activation (not the full review context blob). */
   riskCardIssueText?: string;
   modelRouteProcess?: ModelRouteProcess;
@@ -178,7 +179,7 @@ export function probeAgentHostReviewCapabilitySync(host: ReviewModelHostId, inde
 }
 
 function lanePolicy(config: Config, lane: LocalReviewLaneId): ReviewLanePolicy | undefined {
-  return config.reviewLanes.find(item => item.id === lane);
+  return effectiveReviewLanes(config).find(item => item.id === lane);
 }
 
 function laneRunner(config: Config, lane: LocalReviewLaneId): ReviewLanePolicy['runner'] {
@@ -318,7 +319,7 @@ export function plannedReviewRouteChains(config: Config): PlannedReviewRouteChai
   if (reviewModeOf(config) !== 'isolated') return [];
   const fallbackRoute = resolveFailoverReviewPlan(config);
   const chains: PlannedReviewRouteChain[] = [];
-  for (const lane of config.reviewLanes) {
+  for (const lane of effectiveReviewLanes(config)) {
     const preferredRoute = resolveModelReviewPlan(config, lane.id as LocalReviewLaneId);
     if (!preferredRoute) continue;
     chains.push({
@@ -410,7 +411,7 @@ function laneConfiguredFragments(config: Config, lane: LocalReviewLaneId): LaneC
   return {
     host: configuredReviewModelHost(config),
     repository: config.reviewPromptFragments.repository,
-    lanePrompt: config.reviewLanes.find(item => item.id === lane)?.prompt ?? [],
+    lanePrompt: lanePolicy(config, lane)?.prompt ?? [],
   };
 }
 
@@ -429,9 +430,9 @@ async function resolveFreshLaneScope(config: Config, input: LocalReviewRunnerInp
     prNumber: input.prNumber,
     headSha: input.headSha,
     lane,
-    matchPatterns: config.reviewLanes.find(item => item.id === lane)?.match ?? [],
+    matchPatterns: lanePolicy(config, lane)?.match ?? [],
     contextPatterns: [],
-    contextMode: config.reviewLanes.find(item => item.id === lane)?.carryForwardContext ?? defaultCarryForwardContext(lane),
+    contextMode: lanePolicy(config, lane)?.carryForwardContext ?? defaultCarryForwardContext(lane),
     expectedFragmentDigest: expectedLaneFragmentDigest(configuredReviewModelHost(config), lane, input.repoRoot, laneConfiguredFragments(config, lane), input.changedPaths ?? []),
     expectedAdapter: 'local-host',
     requiredCommand: null,
@@ -565,8 +566,8 @@ function reuseLaneRun(config: Config, input: LocalReviewRunnerInput, lane: Local
 
 async function carryForwardLaneRun(config: Config, input: LocalReviewRunnerInput, lane: LocalReviewLaneId, issueNumber: number, runner: ReviewLanePolicy['runner'], command: string | null, path: string, cliPrefix: string, contextLines: readonly string[], linkedIssueNumbers: readonly number[], written: string[], riskCardFragments: readonly string[] = [], deltaTriage: DeltaTriageLaneResult[] = []): Promise<LocalReviewLaneRun | null> {
   if (runner !== 'local-host' && runner !== 'local-command') return null;
-  const lanePolicy = config.reviewLanes.find(entry => entry.id === lane);
-  if ((lanePolicy?.rereview ?? defaultRereviewMode(lane)) !== 'delta') return null;
+  const resolvedLanePolicy = lanePolicy(config, lane);
+  if ((resolvedLanePolicy?.rereview ?? defaultRereviewMode(lane)) !== 'delta') return null;
   const contextPatterns = [...config.reviewContextSources.instructions, ...config.reviewContextSources.requirements];
   // Risk cards can activate from issue text without a git delta. Carry forward only when the prior
   // evidence recorded the same command-supplied risk-card fragment identity as the current head.
@@ -577,9 +578,9 @@ async function carryForwardLaneRun(config: Config, input: LocalReviewRunnerInput
     prNumber: input.prNumber,
     headSha: input.headSha,
     lane,
-    matchPatterns: lanePolicy?.match ?? [],
+    matchPatterns: resolvedLanePolicy?.match ?? [],
     contextPatterns,
-    contextMode: lanePolicy?.carryForwardContext ?? defaultCarryForwardContext(lane),
+    contextMode: resolvedLanePolicy?.carryForwardContext ?? defaultCarryForwardContext(lane),
     expectedFragmentDigest: expectedLaneFragmentDigest(configuredReviewModelHost(config), lane, input.repoRoot, laneConfiguredFragments(config, lane), input.changedPaths ?? []),
     expectedCommandSuppliedIdentity: riskCardCommandIdentity(riskCardFragments),
     expectedAdapter: runner,
@@ -600,9 +601,9 @@ async function carryForwardLaneRun(config: Config, input: LocalReviewRunnerInput
     deltaTriage.push(classifyApprovedLaneDelta({
       lane,
       deltaPaths: decision.deltaComputed ? decision.deltaPaths : null,
-      matchPatterns: lanePolicy?.match ?? [],
+      matchPatterns: resolvedLanePolicy?.match ?? [],
       contextPatterns,
-      contextMode: lanePolicy?.carryForwardContext ?? defaultCarryForwardContext(lane),
+      contextMode: resolvedLanePolicy?.carryForwardContext ?? defaultCarryForwardContext(lane),
     }));
   }
   const source = decision.source;
@@ -672,13 +673,14 @@ export async function runLocalReviewRunner(config: Config, input: LocalReviewRun
   ] as const));
   const hosts = Object.fromEntries(hostEntries) as Record<ReviewModelHostId, AgentHostReviewCapability>;
   const profile = effectiveProfile(config, input.required, input.shadow);
-  const activeLanes = [...activeLocalReviewFocusesForConfig(config, input.changedPaths)];
+  const resolvedLanes = effectiveReviewLanes(config);
+  const activeLanes = [...activeLocalReviewFocusesForConfig(config, input.changedPaths, input.issueLabels)];
   const requiredLanes = input.onlyLanes && input.onlyLanes.length > 0
     ? activeLanes.filter(lane => input.onlyLanes?.includes(lane))
     : activeLanes;
   const suppressions = {
-    optedOut: config.reviewLanes.filter(lane => lane.optOut === true).map(lane => lane.id),
-    lanes: config.reviewLanes
+    optedOut: resolvedLanes.filter(lane => lane.optOut === true).map(lane => lane.id),
+    lanes: resolvedLanes
       .filter(lane => lane.optOut === true || (lane.suppress ?? []).length > 0 || lane.maxAdvisoryFindings !== undefined && lane.maxAdvisoryFindings !== null)
       .map(lane => ({
         lane: lane.id,

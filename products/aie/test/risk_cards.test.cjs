@@ -27,6 +27,7 @@ function localConfig() {
   config.reviewAdapter = 'local';
   config.localReviewAgents = ['codex'];
   config.reviewProfile = 'local-focused';
+  config.reviewLaneCatalog = 'custom';
   config.reviewLanes = [
     { id: 'code-quality', required: 'always', match: ['**/*'], severityThreshold: 'high', prompt: [], tools: [], runner: 'local-host', rereview: 'delta' },
   ];
@@ -89,10 +90,14 @@ describe('aie risk cards', () => {
     assert.equal(aie.selectRiskCards, selectRiskCards);
   });
 
-  it('matches path globs with the shared simple glob dialect', () => {
+  it('matches path globs case-insensitively with the shared simple glob dialect', () => {
     assert.equal(simpleGlobMatch('packages/foo/src/a.ts', '**/src/**'), true);
     assert.equal(simpleGlobMatch('docs/readme.md', '**/src/**'), false);
     assert.equal(pathsTouchPatterns(['adapters/github/src/x.ts'], ['**/adapters/**']), true);
+    assert.equal(simpleGlobMatch('src/Indexing/CopyDescriptorIndex.cs', '**/?*index*'), true);
+    assert.equal(simpleGlobMatch('src/Storage/LibrarySchema.cs', '**/*schema*'), true);
+    assert.equal(simpleGlobMatch('src/Cache/CatalogueRecordCache.cs', '**/*cache*'), true);
+    assert.equal(pathsTouchPatterns(['Directory.Packages.props'], ['**/directory.packages.props']), true);
   });
 
   it('returns zero cards when issue text and paths do not match', () => {

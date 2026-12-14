@@ -10,6 +10,7 @@ const buildImplementationBrief = input => buildBrief({ issueNumber: 93, ...input
 function briefConfig() {
   const config = structuredClone(getDefaults());
   config.reviewProfile = 'local-focused';
+  config.reviewLaneCatalog = 'custom';
   config.reviewLanes = [
     { id: 'issue-compliance', required: 'always', match: ['**/*'], severityThreshold: 'high', prompt: [], tools: [], runner: 'local-host', rereview: 'delta' },
     { id: 'security', required: 'when-matched', match: ['**/*.ts'], severityThreshold: 'high', prompt: [], tools: [], runner: 'local-host', rereview: 'delta' },

@@ -11,6 +11,7 @@ import { renderInitFiles } from '../init_renderer.js';
 import { planManagedUpdate, readTextIfPresent, writeFileSafely } from '../managed_file.js';
 import { getRepoRoot } from '../repo/index.js';
 import { reviewModeOf } from '../review_mode.js';
+import { effectiveReviewLanes } from '../review_focus.js';
 import { configToExecutorPolicy } from '../config_policy.js';
 import { evaluateGitPrerequisites, prerequisiteCheck } from '../providers/local/git_prerequisites.js';
 import type { RepositoryPrerequisites } from '../core/repo_state.js';
@@ -282,7 +283,7 @@ function configuredReviewSources(config: Config): ReviewSourceConfig[] {
   const sources: ReviewSourceConfig[] = [];
   const localEnabled = (config.reviewAdapter === 'local' || config.reviewAdapter === 'mixed') && config.reviewProfile !== 'local-shadow';
   if (localEnabled) {
-    const expected = config.reviewLanes
+    const expected = effectiveReviewLanes(config)
       .filter(lane => lane.required === 'always' && lane.optOut !== true)
       .map(lane => lane.id);
     if (expected.length > 0) {

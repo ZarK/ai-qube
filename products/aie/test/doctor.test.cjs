@@ -1249,13 +1249,13 @@ describe('staged workflow readiness', () => {
     config.providers.review.publisher = { mode: 'token' };
     const gateReadiness = buildGateReadinessDiagnostics(config, { ghAuthenticated: true });
     const withEvidence = buildWorkflowReadiness(workflowInput(config, gateReadiness, {
-      evidence: { head: 'abc123', lanes: ['code-quality', 'issue-compliance', 'performance'] },
+      evidence: { head: 'abc123', lanes: ['code-quality', 'issue-compliance'] },
     }));
     assert.deepEqual(withEvidence.review.lanes.required, [...requiredLocalReviewLanes('local-focused')]);
     assert.deepEqual(withEvidence.review.lanes.configured, ['issue-compliance', 'code-quality']);
     assert.equal(withEvidence.review.lanes.runnerReadiness, 'ready');
     assert.deepEqual(withEvidence.review.publisher, { configured: true, mode: 'token' });
-    assert.deepEqual(withEvidence.review.evidence, { state: 'present', head: 'abc123', lanes: ['code-quality', 'issue-compliance', 'performance'] });
+    assert.deepEqual(withEvidence.review.evidence, { state: 'present', head: 'abc123', lanes: ['code-quality', 'issue-compliance'] });
     assert.equal(withEvidence.review.state, 'evidence-ready');
     assert.equal(stagesById(withEvidence)['review'].status, 'ready');
     // Partial required-lane coverage stays local-lanes: evidence-ready needs every required lane covered.

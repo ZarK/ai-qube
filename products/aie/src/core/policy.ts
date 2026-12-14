@@ -47,6 +47,8 @@ export type ReviewMode = 'external' | 'host' | 'isolated';
 export type ReviewProfileKind = 'remote-compatible' | 'local-standard' | 'local-focused' | 'local-comprehensive' | 'local-shadow';
 export type ReviewSeverityThreshold = 'low' | 'medium' | 'high' | 'critical';
 export type ReviewLaneRequiredMode = 'always' | 'when-matched' | 'optional' | 'shadow';
+export type ReviewLaneMatchMode = 'extend' | 'replace';
+export type ReviewLaneCatalogMode = 'builtin' | 'custom';
 export type ReviewLaneRereviewMode = 'always-rerun' | 'delta';
 export type ReviewModelTierId = 'review' | 'economy' | 'synthesis';
 export const REVIEW_MODEL_HOST_IDS = ['codex', 'claude-code', 'opencode', 'grok-build', 'cursor'] as const;
@@ -107,6 +109,7 @@ export interface ReviewLanePolicy {
   id: string;
   required: ReviewLaneRequiredMode;
   match: string[];
+  matchMode?: ReviewLaneMatchMode;
   severityThreshold: ReviewSeverityThreshold;
   prompt: string[];
   tools: string[];
@@ -129,6 +132,7 @@ export interface ReviewPolicy {
   promptFragments: ReviewPromptFragments;
   contextSources: ReviewContextSources;
   lanes: ReviewLanePolicy[];
+  laneCatalog?: ReviewLaneCatalogMode;
   reviewers: string[];
   localReviewers: string[];
   waitMinutes: number;
@@ -265,11 +269,13 @@ export function normalizeExecutorPolicy(input: ExecutorPolicy): ExecutorPolicy {
         ...lane,
         id: nonEmpty(lane.id, 'reviews.lanes.id'),
         match: uniqueStrings(lane.match, 'reviews.lanes.match'),
+        ...(lane.matchMode ? { matchMode: lane.matchMode } : {}),
         prompt: uniqueStrings(lane.prompt, 'reviews.lanes.prompt'),
         tools: uniqueStrings(lane.tools, 'reviews.lanes.tools'),
         command: lane.command?.trim() ? lane.command.trim() : undefined,
         route: lane.route ? { ...lane.route } : null,
       })),
+      ...(input.reviews.laneCatalog ? { laneCatalog: input.reviews.laneCatalog } : {}),
       reviewers: uniqueStrings(input.reviews.reviewers, 'reviews.reviewers'),
       localReviewers: uniqueStrings(input.reviews.localReviewers, 'reviews.localReviewers'),
       waitMinutes: nonNegativeNumber(input.reviews.waitMinutes, 'reviews.waitMinutes'),

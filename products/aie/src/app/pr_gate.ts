@@ -681,21 +681,26 @@ async function applyReviewPlan(provider: ReviewForgeProvider, plan: ActionPlan):
   return actionsFromPlan(plan, results);
 }
 
-async function loadIssueChecklists(issueNumbers: number[], options: PrGateOptions, warnings: string[]): Promise<{ summaries: IssueChecklistSummary[]; riskCardIssueText: string; issueBodies: Map<number, string> }> {
+async function loadIssueChecklists(issueNumbers: number[], options: PrGateOptions, warnings: string[]): Promise<{ summaries: IssueChecklistSummary[]; riskCardIssueText: string; issueBodies: Map<number, string>; issueLabels: string[] }> {
   const summaries: IssueChecklistSummary[] = [];
   const riskParts: string[] = [];
   const issueBodies = new Map<number, string>();
+  const issueLabelSet = new Set<string>();
   for (const issueNumber of issueNumbers) {
     try {
       const issue = await getIssue(issueNumber, { cwd: options.repoRoot, exec: options.exec });
       summaries.push(summarizeIssueChecklist(issue));
       riskParts.push(riskCardIssueTextFromIssue(issue));
       issueBodies.set(issueNumber, issue.body ?? '');
+      for (const label of issue.labels ?? []) {
+        const trimmed = label.trim();
+        if (trimmed !== '') issueLabelSet.add(trimmed);
+      }
     } catch (error: unknown) {
       warnings.push(`Issue #${issueNumber} checklist state unavailable: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  return { summaries, riskCardIssueText: riskParts.join('\n'), issueBodies };
+  return { summaries, riskCardIssueText: riskParts.join('\n'), issueBodies, issueLabels: [...issueLabelSet] };
 }
 
 function uniqueStrings(values: readonly string[]): string[] {
@@ -809,14 +814,14 @@ export async function runPrGateService(config: Config, options: PrGateOptions): 
   const changedPaths = await changedReviewPaths(config, repoRoot);
   const localRequired = localReviewRequired(config);
   const localShadow = localReviewShadow(config);
-  const activeFocuses = activeLocalReviewFocusesForConfig(config, changedPaths);
-  const routedFocuses = activeFocuses.filter(lane => resolveModelReviewPlan(config, lane) !== null);
+  const initialActiveFocuses = activeLocalReviewFocusesForConfig(config, changedPaths);
+  const routedFocuses = initialActiveFocuses.filter(lane => resolveModelReviewPlan(config, lane) !== null);
   const deferProviderMutation = !dryRun && routedFocuses.length > 0;
-  const hostReviewLanes = localRequired ? activeFocuses : [];
+  const initialHostReviewLanes = localRequired ? initialActiveFocuses : [];
   const remoteReviewAgentAdapters = await listReviewAgentAdapters(config.providers.review.kind, config.reviewAgents);
   const firstSnapshot = await provider.loadPullRequestReview(options.prNumber);
-  const firstPlan = provider.planReviewRequest(firstSnapshot.item, policy, { activeLanes: hostReviewLanes });
-  const firstParticipants = resolveReviewParticipants({ adapter: config.reviewAdapter, remoteReviewers: policy.reviews.reviewers, activeLanes: hostReviewLanes, remoteReviewAgentAdapters });
+  const firstPlan = provider.planReviewRequest(firstSnapshot.item, policy, { activeLanes: initialHostReviewLanes });
+  const firstParticipants = resolveReviewParticipants({ adapter: config.reviewAdapter, remoteReviewers: policy.reviews.reviewers, activeLanes: initialHostReviewLanes, remoteReviewAgentAdapters });
   const firstParticipantObservations = observeReviewParticipants(firstSnapshot.item, firstParticipants, firstSnapshot.pr.headRefOid);
   const firstReviewers = reviewersFromParticipants(firstParticipantObservations);
   let actions = actionsFromPlan(firstPlan);
@@ -847,6 +852,8 @@ export async function runPrGateService(config: Config, options: PrGateOptions): 
   const linkedChecklistWarnings: string[] = [];
   const loadedChecklists = await loadIssueChecklists(finalSnapshot.closingIssueNumbers, options, linkedChecklistWarnings);
   const issueChecklists = loadedChecklists.summaries;
+  const activeFocuses = activeLocalReviewFocusesForConfig(config, changedPaths, loadedChecklists.issueLabels);
+  const hostReviewLanes = localRequired ? activeFocuses : [];
   const bundlePrBody = await loadPrBodyText(options.prNumber, repoRoot, options.exec);
   const diffStats = await gitText(repoRoot, ['diff', '--stat', `${config.baseRemote}/${config.baseBranch}...HEAD`], 4000);
   const localReviewContextLines = await cachedLocalReviewContextLines(localReviewContextCache, config, finalSnapshot, issueChecklists, initialCheckDiagnostics, initialFeedback, changedPaths, diffStats);
@@ -942,6 +949,7 @@ export async function runPrGateService(config: Config, options: PrGateOptions): 
     includePrompts: options.includeLocalReviewPrompts === true,
     forceFullReview: options.forceFullReview === true,
     changedPaths,
+    issueLabels: loadedChecklists.issueLabels,
     riskCardIssueText,
     issueChecklists,
     issueBodies: loadedChecklists.issueBodies,
@@ -1260,7 +1268,7 @@ export async function runPrGateService(config: Config, options: PrGateOptions): 
   // which sources are configured or how many kinds they mix.
   const status: PrGateStatus = gateDecisionStatus === 'complete' && unsatisfiedBlockingSources.length > 0 ? 'pending' : gateDecisionStatus;
   const selfCheck = dryRun
-    ? buildImplementerSelfCheck({ config, changedPaths, issueChecklists, prBody: bundlePrBody, repoRoot })
+    ? buildImplementerSelfCheck({ config, changedPaths, issueLabels: loadedChecklists.issueLabels, issueChecklists, prBody: bundlePrBody, repoRoot })
     : null;
   // Dedupe by lane + finding identity so multi-issue evidence does not inflate the count.
   const advisoryCount = new Set(localReview.evidence.flatMap(evidence => evidence.lanes.flatMap(lane => lane.findings.filter(finding => finding.severity === 'advisory').map(finding => `${lane.id} ${finding.id} ${finding.message}`)))).size;
