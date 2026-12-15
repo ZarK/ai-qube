@@ -11,7 +11,6 @@ packages:
 
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
-  - undici@6.27.0
   # First-party QUBE packages from this repository (trusted publishing). Third-party deps still use the age gate.
   - "@tjalve/qube"
   - "@tjalve/qube-cli"
@@ -48,4 +47,4 @@ overrides:
   "@babel/core": 7.29.7
   vite@7.3.5>esbuild: 0.28.1
   js-yaml: 4.2.0
-  undici: 6.27.0
+  undici: 6.29.1

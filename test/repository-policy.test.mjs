@@ -76,7 +76,8 @@ describe("repository policy", () => {
     assert.match(workspace, /verifyDepsBeforeRun:\s*error/);
     assert.match(workspace, /linkWorkspacePackages:\s*true/);
     assert.match(workspace, /- "@tjalve\/qube"/m);
-    assert.match(workspace, /- undici@6\.27\.0/m);
+    assert.match(workspace, /^ {2}undici:\s*6\.29\.1$/m);
+    assert.doesNotMatch(workspace, /- undici@6\.27\.0/m);
     assert.match(qubePackage.scripts.prepack, /resolve-publish-dependencies\.mjs/);
     assert.match(qubePackage.scripts.prepack, /check-publish-manifest\.mjs/);
     const rootPackage = JSON.parse(read("package.json"));
