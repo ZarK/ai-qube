@@ -39,12 +39,12 @@ describe("github action adapter", () => {
       "@actions/core": "3.0.1",
     });
     expect(rootWorkspaceConfig).toMatch(/^ {2}js-yaml: 4\.2\.0$/m);
-    expect(rootWorkspaceConfig).toMatch(/^ {2}undici: 6\.27\.0$/m);
+    expect(rootWorkspaceConfig).toMatch(/^ {2}undici: 6\.29\.1$/m);
     expect(aiqWorkspaceConfig).toMatch(/^ {2}js-yaml: 4\.2\.0$/m);
-    expect(aiqWorkspaceConfig).toMatch(/^ {2}undici: 6\.27\.0$/m);
-    expect(rootWorkspaceConfig).toMatch(/minimumReleaseAgeExclude:[\s\S]*- undici@6\.27\.0/m);
+    expect(aiqWorkspaceConfig).toMatch(/^ {2}undici: 6\.29\.1$/m);
+    expect(rootWorkspaceConfig).not.toMatch(/- undici@/m);
     expect(rootWorkspaceConfig).toMatch(/- "@tjalve\/qube"/m);
-    expect(aiqWorkspaceConfig).toMatch(/minimumReleaseAgeExclude:[\s\S]*- undici@6\.27\.0/m);
+    expect(aiqWorkspaceConfig).not.toMatch(/- undici@/m);
     expect(aiqWorkspaceConfig).toMatch(/- "@tjalve\/aie"/m);
     expect(rootWorkspaceConfig).not.toMatch(/^ {2}- undici$/m);
     expect(aiqWorkspaceConfig).not.toMatch(/^ {2}- undici$/m);
@@ -55,9 +55,9 @@ describe("github action adapter", () => {
     ]) {
       const lockfile = await readFile(lockfilePath, "utf8");
 
-      expect(lockfile).toContain("undici@6.27.0:");
-      expect(lockfile).not.toMatch(/\bundici@(6\.25\.0|6\.26\.0):/);
-      expect(lockfile).not.toMatch(/\bundici:\s*6\.(?:25|26)\.0/);
+      expect(lockfile).toContain("undici@6.29.1:");
+      expect(lockfile).not.toMatch(/\bundici@(6\.25\.0|6\.26\.0|6\.27\.0):/);
+      expect(lockfile).not.toMatch(/\bundici:\s*6\.(?:25|26|27)\.0/);
     }
   });
 
