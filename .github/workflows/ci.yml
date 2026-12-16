@@ -120,6 +120,20 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # The JVM fixture tests download Maven and Gradle plugins and libraries.
+      # Without a cache, every run gets them again from Maven Central, which can
+      # answer HTTP 429 to shared runner addresses.
+      - name: Cache Maven and Gradle dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: jvm-deps-${{ runner.os }}-${{ hashFiles('products/aiq/test-projects/java-maven/pom.xml', 'products/aiq/test-projects/kotlin-gradle/*.gradle.kts') }}
+          restore-keys: |
+            jvm-deps-${{ runner.os }}-
+
       - name: Set up Go
         uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
         with:
