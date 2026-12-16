@@ -730,13 +730,15 @@ function bounded(value: string, maxCharacters = 600): string {
   return normalized.length > maxCharacters ? `${normalized.slice(0, maxCharacters)}...` : normalized;
 }
 
+/**
+ * Paths that select the review lanes of a pull request: the pull request diff
+ * from the merge-base of the base branch and HEAD. Uncommitted and staged
+ * working-tree edits, such as a local review-host config, are not part of the
+ * pull request. Lane publishing reads the same pull request diff.
+ */
 export async function changedReviewPaths(config: Config, repoRoot: string): Promise<string[]> {
   const baseRef = `${config.baseRemote}/${config.baseBranch}`;
-  return uniqueStrings([
-    ...(await gitPathLines(repoRoot, ['diff', '--name-only', `${baseRef}...HEAD`])),
-    ...(await gitPathLines(repoRoot, ['diff', '--name-only'])),
-    ...(await gitPathLines(repoRoot, ['diff', '--cached', '--name-only'])),
-  ]);
+  return uniqueStrings(await gitPathLines(repoRoot, ['diff', '--name-only', `${baseRef}...HEAD`]));
 }
 
 function boundedPathList(paths: readonly string[], maxPaths = 60, maxCharacters = 1600): string {
