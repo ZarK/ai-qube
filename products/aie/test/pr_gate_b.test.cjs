@@ -521,6 +521,7 @@ describe('PR gate service: provider reuse and publication', { concurrency: 4 }, 
     writeFileSync(sourcePath, 'export const changed = false;\n');
     commitTrustedBase(repo);
     writeFileSync(sourcePath, 'export const changed = true;\n');
+    execFileSync('git', ['commit', '-am', 'pull request change'], { cwd: repo, stdio: 'ignore' });
     const reportPath = join(repo, '.qube', 'aiq', 'out', 'aiq.report.json');
     mkdirSync(join(repo, '.qube', 'aiq', 'out'), { recursive: true });
     copyFileSync(join(__dirname, 'fixtures', 'aiq-report.json'), reportPath);
@@ -784,6 +785,7 @@ describe('PR gate service: provider reuse and publication', { concurrency: 4 }, 
     commitTrustedBase(repo);
     writeFileSync(join(repo, 'src', 'review.ts'), 'export const review = true;\n');
     writeFileSync(join(repo, 'docs', 'requirements.md'), '# Requirements\n');
+    execFileSync('git', ['commit', '-am', 'pull request change'], { cwd: repo, stdio: 'ignore' });
     const learningsPath = join(repo, '.qube', 'aie', 'review-learnings.json');
     const learnings = {
       version: 1,
