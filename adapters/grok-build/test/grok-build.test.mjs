@@ -89,6 +89,46 @@ describe("grok-build adapter", () => {
     assert.deepEqual(calls, [["node", ["grok-script.js", "models"]]]);
   });
 
+  it("validates listed models with optional bracketed CLI options and preserves them in argv", () => {
+    const catalogOutput = "Available models:\n  - default\n  * grok-4.7 (default)\n  - grok-4.6\n";
+    const probe = (model) => adapter.isolatedReviewHostAdapter.probeAfterVersion({
+      model,
+      executable: "grok",
+      prefixArgs: [],
+      version: "grok 2.0.25",
+      runCommand(_executable, args) {
+        assert.deepEqual(args, ["models"]);
+        return catalogOutput;
+      },
+    });
+
+    assert.deepEqual(probe("grok-4.7[fast=true]"), { status: "ready", modelListed: true, diagnostic: null });
+    assert.deepEqual(probe("grok-4.7"), { status: "ready", modelListed: true, diagnostic: null });
+    assert.deepEqual(probe("default"), { status: "ready", modelListed: true, diagnostic: null });
+
+    const invalid = probe("nonexistent[fast=true]");
+    assert.equal(invalid.status, "blocked");
+    assert.equal(invalid.modelListed, false);
+    assert.match(invalid.diagnostic, /nonexistent\[fast=true\]/);
+
+    const emptyBracket = probe("grok-4.7[]");
+    assert.equal(emptyBracket.status, "blocked");
+    assert.equal(emptyBracket.modelListed, false);
+
+    const built = adapter.isolatedReviewHostAdapter.buildInvocation({
+      repoRoot: "/repo",
+      model: "grok-4.7[fast=true]",
+      effort: "high",
+      maxTurns: 8,
+      prompt: "inspect",
+      promptPath: "/repo/.git/qube/prompt",
+      schemaPath: null,
+      schemaJson: "{}",
+    }, "grok");
+    assert.equal(built.args[built.args.indexOf("--model") + 1], "grok-4.7[fast=true]");
+    assert.equal(built.args[built.args.indexOf("--reasoning-effort") + 1], "high");
+  });
+
   it("separates noisy JSONL progress from the final review payload", () => {
     const progress = JSON.stringify({ status: "pending" });
     const final = JSON.stringify({ status: "passed" });

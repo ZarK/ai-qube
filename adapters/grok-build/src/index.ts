@@ -368,7 +368,9 @@ export const isolatedReviewHostAdapter: IsolatedReviewHostAdapter = Object.freez
         diagnostic: `The grok CLI resolved (${version}) but its model catalog output was unrecognized. Run \`grok models\` manually and update the trusted review route configuration.`,
       };
     }
-    if (!catalog.includes(model)) {
+    const baseModel = model.replace(/\[[^\]]+\]$/, "");
+    const modelListed = catalog.includes(model) || (baseModel !== model && catalog.includes(baseModel));
+    if (!modelListed) {
       return {
         status: "blocked",
         modelListed: false,
