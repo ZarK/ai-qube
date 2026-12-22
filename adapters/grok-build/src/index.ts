@@ -169,37 +169,38 @@ export function parseGrokModelCatalog(output: string): string[] | null {
   return models.length > 0 ? models : null;
 }
 
+function readBalancedJsonObjectEnd(text: string, start: number): number | null {
+  if (text[start] !== "{") return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < text.length; index += 1) {
+    const character = text[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === "\\") escaped = true;
+      else if (character === "\"") inString = false;
+      continue;
+    }
+    if (character === "\"") inString = true;
+    else if (character === "{") depth += 1;
+    else if (character === "}") {
+      depth -= 1;
+      if (depth === 0) return index + 1;
+    }
+  }
+  return null;
+}
+
 function jsonObjectSequence(text: string): string[] | null {
   let index = 0;
   const objects: string[] = [];
   while (index < text.length) {
     while (index < text.length && /\s/.test(text[index])) index += 1;
     if (index >= text.length) break;
-    if (text[index] !== "{") return null;
-    const start = index;
-    let depth = 0;
-    let inString = false;
-    let escaped = false;
-    for (; index < text.length; index += 1) {
-      const character = text[index];
-      if (inString) {
-        if (escaped) escaped = false;
-        else if (character === "\\") escaped = true;
-        else if (character === "\"") inString = false;
-        continue;
-      }
-      if (character === "\"") inString = true;
-      else if (character === "{") depth += 1;
-      else if (character === "}") {
-        depth -= 1;
-        if (depth === 0) {
-          index += 1;
-          break;
-        }
-      }
-    }
-    if (depth !== 0 || inString) return null;
-    const candidate = text.slice(start, index);
+    const end = readBalancedJsonObjectEnd(text, index);
+    if (end === null) return null;
+    const candidate = text.slice(index, end);
     try {
       const parsed: unknown = JSON.parse(candidate);
       if (!isRecord(parsed)) return null;
@@ -207,8 +208,42 @@ function jsonObjectSequence(text: string): string[] | null {
       return null;
     }
     objects.push(candidate);
+    index = end;
   }
   return objects.length > 0 ? objects : null;
+}
+
+function extractTrailingJsonObjects(text: string): string[] | null {
+  let trimmed = text.trimEnd();
+  if (/(?:^|\r?\n)```$/.test(trimmed)) {
+    trimmed = trimmed.slice(0, -3).trimEnd();
+  }
+  if (!trimmed.endsWith("}")) return null;
+  const priorReviewObjects: string[] = [];
+  let terminalObject: string | null = null;
+  for (let index = 0; index < trimmed.length; index += 1) {
+    if (trimmed[index] !== "{") continue;
+    const end = readBalancedJsonObjectEnd(trimmed, index);
+    if (end === null) continue;
+    const candidate = trimmed.slice(index, end);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(candidate);
+    } catch {
+      continue;
+    }
+    if (!isRecord(parsed)) continue;
+    if (end === trimmed.length) {
+      terminalObject = candidate;
+      break;
+    }
+    if (typeof parsed.status === "string" || typeof parsed.recommendation === "string") {
+      priorReviewObjects.push(candidate);
+    }
+    index = end - 1;
+  }
+  if (!terminalObject) return null;
+  return [...priorReviewObjects, terminalObject];
 }
 
 function parseGrokEnvelopeRecords(stdout: string): Record<string, unknown>[] {
@@ -252,6 +287,7 @@ function readGrokUsage(value: unknown): Record<string, unknown> | undefined {
 function grokTextPayload(record: Record<string, unknown>): string | null {
   if (typeof record.text === "string" && record.text.trim() !== "") return record.text;
   if (isRecord(record.text)) return JSON.stringify(record.text);
+  if (typeof record.result === "string" && record.result.trim() !== "") return record.result;
   if (typeof record.recommendation === "string" || typeof record.status === "string") return JSON.stringify(record);
   return null;
 }
@@ -292,7 +328,7 @@ function parseGrokOutput(stdout: string): IsolatedReviewHostParsedEnvelope | nul
     structuredText = grokStructuredPayload(record) ?? structuredText;
     const payload = grokTextPayload(record);
     if (!payload) continue;
-    const sequence = jsonObjectSequence(payload);
+    const sequence = jsonObjectSequence(payload) ?? extractTrailingJsonObjects(payload);
     if (sequence) objects.push(...sequence);
   }
   if (!structuredText && objects.length === 0) return null;
@@ -307,6 +343,38 @@ function parseGrokOutput(stdout: string): IsolatedReviewHostParsedEnvelope | nul
 
 const FULL_CAPABILITIES = Object.freeze({ structuredOutput: true, readOnlySandbox: true, shell: false });
 const FULL_REQUIRED = Object.freeze(["structured-output", "read-only-sandbox"] as const);
+const GROK_SCHEMA_RULE_PREFIX = "The following JSON Schema is the authoritative QUBE output contract. Return exactly one JSON object that validates against it with no Markdown fences or commentary. Preserve every required nested field, use only declared enum values, and do not add properties.";
+
+export function buildGrokBuildInvocation(
+  context: IsolatedReviewHostInvocationContext,
+  platform: NodeJS.Platform = process.platform,
+): IsolatedReviewHostBuiltInvocation {
+  if (!context.promptPath) throw new Error("Grok review routing requires a private prompt file.");
+  const sandboxProfile = platform === "darwin" ? "read-only" : "strict";
+  const args: string[] = [
+    "--cwd", context.repoRoot,
+    "--permission-mode", "dontAsk",
+    "--sandbox", sandboxProfile,
+    "--allow", "Read",
+    "--allow", "Grep",
+    "--deny", "Bash(*)",
+    "--deny", "Edit",
+    "--deny", "WebFetch",
+    "--deny", "MCPTool(*)",
+    "--deny", "Read(.qube/aie/reviews/**)",
+    "--no-plan",
+    "--no-subagents",
+    "--disable-web-search",
+    "--no-memory",
+    "--max-turns", String(context.maxTurns),
+    "--output-format", "json",
+    "--rules", `${GROK_SCHEMA_RULE_PREFIX}\n${context.schemaJson}`,
+  ];
+  if (context.effort) args.push("--reasoning-effort", context.effort);
+  if (context.model) args.push("--model", context.model);
+  args.push("--verbatim", "--prompt-file", context.promptPath);
+  return { args, stdin: null };
+}
 
 export const isolatedReviewHostAdapter: IsolatedReviewHostAdapter = Object.freeze({
   id: GROK_BUILD_HOST_ID,
@@ -323,29 +391,7 @@ export const isolatedReviewHostAdapter: IsolatedReviewHostAdapter = Object.freez
     return join(homedir(), ".grok", "bin", "grok.exe");
   },
   buildInvocation(context: IsolatedReviewHostInvocationContext): IsolatedReviewHostBuiltInvocation {
-    if (!context.promptPath) throw new Error("Grok review routing requires a private prompt file.");
-    const args: string[] = [
-      "--cwd", context.repoRoot,
-      "--permission-mode", "dontAsk",
-      "--sandbox", "strict",
-      "--allow", "Read",
-      "--allow", "Grep",
-      "--deny", "Bash(*)",
-      "--deny", "Edit",
-      "--deny", "WebFetch",
-      "--deny", "MCPTool(*)",
-      "--deny", "Read(.qube/aie/reviews/**)",
-      "--no-plan",
-      "--no-subagents",
-      "--disable-web-search",
-      "--no-memory",
-      "--max-turns", String(context.maxTurns),
-      "--json-schema", context.schemaJson,
-    ];
-    if (context.effort) args.push("--reasoning-effort", context.effort);
-    if (context.model) args.push("--model", context.model);
-    args.push("--verbatim", "--prompt-file", context.promptPath);
-    return { args, stdin: null };
+    return buildGrokBuildInvocation(context, process.platform);
   },
   parseEnvelope: parseGrokOutput,
   probeAfterVersion({ model, executable, prefixArgs, runCommand, version }: IsolatedReviewHostProbeContext): IsolatedReviewHostProbeResult {
@@ -368,7 +414,9 @@ export const isolatedReviewHostAdapter: IsolatedReviewHostAdapter = Object.freez
         diagnostic: `The grok CLI resolved (${version}) but its model catalog output was unrecognized. Run \`grok models\` manually and update the trusted review route configuration.`,
       };
     }
-    if (!catalog.includes(model)) {
+    const baseModel = model.replace(/\[[^\]]+\]$/, "");
+    const modelListed = catalog.includes(model) || (baseModel !== model && catalog.includes(baseModel));
+    if (!modelListed) {
       return {
         status: "blocked",
         modelListed: false,
