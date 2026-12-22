@@ -15,4 +15,6 @@ verifyDepsBeforeRun: error
 savePrefix: ""
 
 overrides:
-  semver: 7.7.2
+  "brace-expansion@>=2 <3": 2.1.7
+  "minimatch@>=7 <11.0.8": 11.0.8
+  semver: 7.8.6
