@@ -38,9 +38,9 @@ describe("github action adapter", () => {
       "@actions/artifact": "6.2.1",
       "@actions/core": "3.0.1",
     });
-    expect(rootWorkspaceConfig).toMatch(/^ {2}js-yaml: 4\.2\.0$/m);
+    expect(rootWorkspaceConfig).toMatch(/^ {2}js-yaml: 4\.3\.2$/m);
     expect(rootWorkspaceConfig).toMatch(/^ {2}undici: 6\.29\.1$/m);
-    expect(aiqWorkspaceConfig).toMatch(/^ {2}js-yaml: 4\.2\.0$/m);
+    expect(aiqWorkspaceConfig).toMatch(/^ {2}js-yaml: 4\.3\.2$/m);
     expect(aiqWorkspaceConfig).toMatch(/^ {2}undici: 6\.29\.1$/m);
     expect(rootWorkspaceConfig).not.toMatch(/- undici@/m);
     expect(rootWorkspaceConfig).toMatch(/- "@tjalve\/qube"/m);
