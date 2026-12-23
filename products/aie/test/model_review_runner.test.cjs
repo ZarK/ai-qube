@@ -1032,7 +1032,7 @@ describe('model review runner', () => {
     assert.equal(result.evidence.runnerProvenance.sessionId, 'grok-session');
     assert.equal(result.evidence.promptStack[0].id, 'review-lanes/code-quality');
     assert.ok(capturedArgs.includes('dontAsk'));
-    assert.ok(capturedArgs.includes('strict'));
+    assert.equal(capturedArgs[capturedArgs.indexOf('--sandbox') + 1], process.platform === 'darwin' ? 'read-only' : 'strict');
     assert.ok(capturedArgs.includes('--no-plan'));
     assert.ok(capturedArgs.includes('Bash(*)'));
     assert.ok(capturedArgs.includes('Edit'));
@@ -1040,9 +1040,13 @@ describe('model review runner', () => {
     assert.equal(capturedArgs.includes('plan'), false);
     assert.ok(capturedArgs.includes('--no-subagents'));
     assert.ok(capturedArgs.includes('--disable-web-search'));
-    const schemaIndex = capturedArgs.indexOf('--json-schema');
-    assert.ok(schemaIndex >= 0);
-    const schema = JSON.parse(capturedArgs[schemaIndex + 1]);
+    assert.equal(capturedArgs[capturedArgs.indexOf('--output-format') + 1], 'json');
+    const rulesIndex = capturedArgs.indexOf('--rules');
+    assert.ok(rulesIndex >= 0);
+    const rulesValue = capturedArgs[rulesIndex + 1];
+    const schemaStart = rulesValue.indexOf('{');
+    assert.ok(schemaStart >= 0);
+    const schema = JSON.parse(rulesValue.slice(schemaStart));
     assert.equal(schema.properties.issueNumber.const, 309);
     assert.equal(schema.properties.lane.const, 'code-quality');
     assert.equal(schema.properties.artifacts.minItems, 1);

@@ -89,6 +89,105 @@ describe("grok-build adapter", () => {
     assert.deepEqual(calls, [["node", ["grok-script.js", "models"]]]);
   });
 
+  it("validates listed models with optional bracketed CLI options and preserves them in argv", () => {
+    const catalogOutput = "Available models:\n  - default\n  * grok-4.7 (default)\n  - grok-4.6\n";
+    const probe = (model) => adapter.isolatedReviewHostAdapter.probeAfterVersion({
+      model,
+      executable: "grok",
+      prefixArgs: [],
+      version: "grok 2.0.25",
+      runCommand(_executable, args) {
+        assert.deepEqual(args, ["models"]);
+        return catalogOutput;
+      },
+    });
+
+    assert.deepEqual(probe("grok-4.7[fast=true]"), { status: "ready", modelListed: true, diagnostic: null });
+    assert.deepEqual(probe("grok-4.7"), { status: "ready", modelListed: true, diagnostic: null });
+    assert.deepEqual(probe("default"), { status: "ready", modelListed: true, diagnostic: null });
+
+    const invalid = probe("nonexistent[fast=true]");
+    assert.equal(invalid.status, "blocked");
+    assert.equal(invalid.modelListed, false);
+    assert.match(invalid.diagnostic, /nonexistent\[fast=true\]/);
+
+    const emptyBracket = probe("grok-4.7[]");
+    assert.equal(emptyBracket.status, "blocked");
+    assert.equal(emptyBracket.modelListed, false);
+
+    const built = adapter.isolatedReviewHostAdapter.buildInvocation({
+      repoRoot: "/repo",
+      model: "grok-4.7[fast=true]",
+      effort: "high",
+      maxTurns: 8,
+      prompt: "inspect",
+      promptPath: "/repo/.git/qube/prompt",
+      schemaPath: null,
+      schemaJson: "{}",
+    }, "grok");
+    assert.equal(built.args[built.args.indexOf("--model") + 1], "grok-4.7[fast=true]");
+    assert.equal(built.args[built.args.indexOf("--reasoning-effort") + 1], "high");
+    assert.equal(built.args[built.args.indexOf("--output-format") + 1], "json");
+    assert.ok(built.args.includes("--rules"));
+    assert.equal(built.args.includes("--json-schema"), false);
+
+    const macBuilt = adapter.buildGrokBuildInvocation({
+      repoRoot: "/repo",
+      model: "grok-4.7[fast=true]",
+      effort: "high",
+      maxTurns: 8,
+      prompt: "inspect",
+      promptPath: "/repo/.git/qube/prompt",
+      schemaPath: null,
+      schemaJson: "{\"type\":\"object\"}",
+    }, "darwin");
+    assert.equal(macBuilt.args[macBuilt.args.indexOf("--sandbox") + 1], "read-only");
+    assert.match(macBuilt.args[macBuilt.args.indexOf("--rules") + 1], /\{"type":"object"\}/);
+
+    const linuxBuilt = adapter.buildGrokBuildInvocation({
+      repoRoot: "/repo",
+      model: "grok-4.7[fast=true]",
+      effort: "high",
+      maxTurns: 8,
+      prompt: "inspect",
+      promptPath: "/repo/.git/qube/prompt",
+      schemaPath: null,
+      schemaJson: "{}",
+    }, "linux");
+    assert.equal(linuxBuilt.args[linuxBuilt.args.indexOf("--sandbox") + 1], "strict");
+  });
+
+  it("extracts a terminal JSON object after multi-turn prose or fenced output and rejects trailing prose", () => {
+    const final = JSON.stringify({ status: "passed", findings: [] });
+    const prefaced = adapter.isolatedReviewHostAdapter.parseEnvelope(JSON.stringify({
+      text: `I'll inspect the diff.\n\n${final}`,
+      sessionId: "grok-prefaced",
+    }));
+    assert.equal(prefaced.text, final);
+    assert.deepEqual(prefaced.transientTexts, []);
+    assert.equal(prefaced.sessionId, "grok-prefaced");
+
+    const fenced = adapter.isolatedReviewHostAdapter.parseEnvelope(JSON.stringify({
+      text: `Checked all files.\n\n\`\`\`json\n${final}\n\`\`\``,
+      sessionId: "grok-fenced",
+    }));
+    assert.equal(fenced.text, final);
+    assert.deepEqual(fenced.transientTexts, []);
+
+    const withPriorStatus = adapter.isolatedReviewHostAdapter.parseEnvelope(JSON.stringify({
+      text: `Step 1: {"status":"pending"}\nStep 2: ${final}`,
+      sessionId: "grok-prior",
+    }));
+    assert.equal(withPriorStatus.text, final);
+    assert.deepEqual(withPriorStatus.transientTexts, ['{"status":"pending"}']);
+
+    const trailingProse = adapter.isolatedReviewHostAdapter.parseEnvelope(JSON.stringify({
+      text: `${final}\nDone reviewing.`,
+      sessionId: "grok-trailing",
+    }));
+    assert.equal(trailingProse, null);
+  });
+
   it("separates noisy JSONL progress from the final review payload", () => {
     const progress = JSON.stringify({ status: "pending" });
     const final = JSON.stringify({ status: "passed" });

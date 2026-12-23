@@ -53,6 +53,32 @@ describe('model route probe', () => {
     assert.match(check.diagnostic, /Update the trusted review model configuration/);
   });
 
+  it('accepts grok models with bracketed options when the base model is listed and blocks unknown bases', () => {
+    const catalogOutput = [
+      'Available models:',
+      '  - default',
+      '  * grok-4.7 (default)',
+      '  - grok-4.6',
+      '',
+    ].join('\n');
+    const runner = (_executable, args) => {
+      if (args[0] === '--version') return 'grok 2.0.25\n';
+      if (args[0] === 'models') return catalogOutput;
+      throw new Error(`unexpected probe command: ${args.join(' ')}`);
+    };
+
+    const bracketed = probeModelRoute('grok-build', 'grok-4.7[fast=true]', runner, () => 'grok-cli');
+    assert.equal(bracketed.status, 'ready');
+    assert.equal(bracketed.modelListed, true);
+    assert.equal(bracketed.resolvedModel, 'grok-4.7[fast=true]');
+    assert.equal(bracketed.diagnostic, null);
+
+    const invalid = probeModelRoute('grok-build', 'nonexistent[fast=true]', runner, () => 'grok-cli');
+    assert.equal(invalid.status, 'blocked');
+    assert.equal(invalid.modelListed, false);
+    assert.match(invalid.diagnostic, /nonexistent\[fast=true\]/);
+  });
+
   it('reports ready when the Codex CLI lists the configured model', () => {
     const check = probeModelRoute('codex', 'gpt-5.6-luna', (_executable, args) => {
       if (args[0] === '--version') return 'codex-cli 0.1.0\n';
