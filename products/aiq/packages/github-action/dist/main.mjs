@@ -375613,20 +375613,18 @@ var init_import_notation = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/unesc.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/unesc.js
 var require_unesc = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/unesc.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/unesc.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.default = unesc;
     function gobbleHex(str) {
       var lower = str.toLowerCase();
       var hex = "";
-      var spaceTerminated = false;
       for (var i10 = 0; i10 < 6 && lower[i10] !== void 0; i10++) {
         var code2 = lower.charCodeAt(i10);
         var valid = code2 >= 97 && code2 <= 102 || code2 >= 48 && code2 <= 57;
-        spaceTerminated = code2 === 32;
         if (!valid) {
           break;
         }
@@ -375635,12 +375633,17 @@ var require_unesc = __commonJS({
       if (hex.length === 0) {
         return void 0;
       }
+      var consumed = hex.length;
+      var next = str[consumed];
+      if (next === " " || next === "	" || next === "\n" || next === "\r" || next === "\f") {
+        consumed += next === "\r" && str[consumed + 1] === "\n" ? 2 : 1;
+      }
       var codePoint = parseInt(hex, 16);
       var isSurrogate2 = codePoint >= 55296 && codePoint <= 57343;
       if (isSurrogate2 || codePoint === 0 || codePoint > 1114111) {
-        return ["\uFFFD", hex.length + (spaceTerminated ? 1 : 0)];
+        return ["\uFFFD", consumed];
       }
-      return [String.fromCodePoint(codePoint), hex.length + (spaceTerminated ? 1 : 0)];
+      return [String.fromCodePoint(codePoint), consumed];
     }
     var CONTAINS_ESCAPE = /\\/;
     function unesc(str) {
@@ -375651,7 +375654,7 @@ var require_unesc = __commonJS({
       var ret = "";
       for (var i10 = 0; i10 < str.length; i10++) {
         if (str[i10] === "\\") {
-          var gobbled = gobbleHex(str.slice(i10 + 1, i10 + 7));
+          var gobbled = gobbleHex(str.slice(i10 + 1, i10 + 9));
           if (gobbled !== void 0) {
             ret += gobbled[0];
             i10 += gobbled[1];
@@ -375674,9 +375677,9 @@ var require_unesc = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/getProp.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/getProp.js
 var require_getProp = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/getProp.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/getProp.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.default = getProp;
@@ -375697,9 +375700,9 @@ var require_getProp = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/ensureObject.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/ensureObject.js
 var require_ensureObject = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/ensureObject.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/ensureObject.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.default = ensureObject;
@@ -375719,9 +375722,9 @@ var require_ensureObject = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/stripComments.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/stripComments.js
 var require_stripComments = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/stripComments.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/stripComments.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.default = stripComments;
@@ -375744,9 +375747,9 @@ var require_stripComments = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/maxNestingDepth.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/maxNestingDepth.js
 var require_maxNestingDepth = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/maxNestingDepth.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/maxNestingDepth.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.MAX_NESTING_DEPTH = void 0;
@@ -375758,9 +375761,9 @@ var require_maxNestingDepth = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/index.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/index.js
 var require_util14 = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/util/index.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/index.js"(exports2) {
     "use strict";
     var __importDefault = exports2 && exports2.__importDefault || function(mod2) {
       return mod2 && mod2.__esModule ? mod2 : { "default": mod2 };
@@ -375793,9 +375796,9 @@ var require_util14 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/node.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/node.js
 var require_node4 = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/node.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/node.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var util_1 = require_util14();
@@ -375967,9 +375970,9 @@ var require_node4 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/types.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/types.js
 var require_types = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/types.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/types.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.UNIVERSAL = exports2.ATTRIBUTE = exports2.CLASS = exports2.COMBINATOR = exports2.COMMENT = exports2.ID = exports2.NESTING = exports2.PSEUDO = exports2.ROOT = exports2.SELECTOR = exports2.STRING = exports2.TAG = void 0;
@@ -375988,9 +375991,9 @@ var require_types = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/container.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/container.js
 var require_container2 = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/container.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/container.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -376187,6 +376190,7 @@ var require_container2 = __commonJS({
           var oldIndex = this.index(oldNode);
           var resetNode = [];
           for (var i10 = 2; i10 < arguments.length; i10++) {
+            arguments[i10].parent = this;
             resetNode.push(arguments[i10]);
           }
           (_a6 = this.nodes).splice.apply(_a6, __spreadArray([oldIndex + 1, 0, newNode], __read(resetNode), false));
@@ -376206,6 +376210,7 @@ var require_container2 = __commonJS({
           var oldIndex = this.index(oldNode);
           var resetNode = [];
           for (var i10 = 2; i10 < arguments.length; i10++) {
+            arguments[i10].parent = this;
             resetNode.push(arguments[i10]);
           }
           (_a6 = this.nodes).splice.apply(_a6, __spreadArray([oldIndex, 0, newNode], __read(resetNode), false));
@@ -376420,9 +376425,9 @@ var require_container2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/root.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/root.js
 var require_root3 = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/root.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/root.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -376487,9 +376492,9 @@ var require_root3 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/selector.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/selector.js
 var require_selector = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/selector.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/selector.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -376532,13 +376537,20 @@ var require_selector = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/cssesc@3.0.0/node_modules/cssesc/cssesc.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/cssesc.js
 var require_cssesc = __commonJS({
-  "../../node_modules/.pnpm/cssesc@3.0.0/node_modules/cssesc/cssesc.js"(exports2, module2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/util/cssesc.js"(exports2) {
     "use strict";
-    var object2 = {};
-    var hasOwnProperty8 = object2.hasOwnProperty;
-    var merge2 = function merge3(options8, defaults2) {
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.default = cssesc;
+    var DEFAULTS2 = {
+      escapeEverything: false,
+      isIdentifier: false,
+      quotes: "single",
+      wrap: false
+    };
+    var hasOwnProperty8 = Object.prototype.hasOwnProperty;
+    function merge2(options8, defaults2) {
       if (!options8) {
         return defaults2;
       }
@@ -376547,16 +376559,54 @@ var require_cssesc = __commonJS({
         result[key2] = hasOwnProperty8.call(options8, key2) ? options8[key2] : defaults2[key2];
       }
       return result;
-    };
-    var regexAnySingleEscape = /[ -,\.\/:-@\[-\^`\{-~]/;
-    var regexSingleEscape = /[ -,\.\/:-@\[\]\^`\{-~]/;
-    var regexExcessiveSpaces = /(^|\\+)?(\\[A-F0-9]{1,6})\x20(?![a-fA-F0-9\x20])/g;
-    var cssesc = function cssesc2(string, options8) {
-      options8 = merge2(options8, cssesc2.options);
-      if (options8.quotes != "single" && options8.quotes != "double") {
+    }
+    var regexAnySingleEscape = /[ -,./:-@[-^`{-~]/;
+    var regexSingleEscape = /[ -,./:-@[\]^`{-~]/;
+    var BACKSLASH = 92;
+    var SPACE5 = 32;
+    function isUpperHex(code2) {
+      return code2 >= 48 && code2 <= 57 || code2 >= 65 && code2 <= 70;
+    }
+    function isHexOrSpace(code2) {
+      return isUpperHex(code2) || code2 >= 97 && code2 <= 102 || code2 === SPACE5;
+    }
+    function removeExcessiveSpaces(output) {
+      var length2 = output.length;
+      var result = "";
+      var copied = 0;
+      var i10 = 0;
+      while (i10 < length2) {
+        if (output.charCodeAt(i10) !== BACKSLASH) {
+          i10++;
+          continue;
+        }
+        var runEnd = i10 + 1;
+        while (runEnd < length2 && output.charCodeAt(runEnd) === BACKSLASH) {
+          runEnd++;
+        }
+        var hexEnd = runEnd;
+        while (hexEnd < length2 && hexEnd - runEnd < 7 && isUpperHex(output.charCodeAt(hexEnd))) {
+          hexEnd++;
+        }
+        var hexLength = hexEnd - runEnd;
+        if (hexLength >= 1 && hexLength <= 6 && output.charCodeAt(hexEnd) === SPACE5 && !isHexOrSpace(output.charCodeAt(hexEnd + 1))) {
+          if ((runEnd - i10 - 1) % 2 === 0) {
+            result += output.slice(copied, hexEnd);
+            copied = hexEnd + 1;
+          }
+          i10 = hexEnd + 1;
+        } else {
+          i10 = runEnd;
+        }
+      }
+      return copied === 0 ? output : result + output.slice(copied);
+    }
+    function cssesc(string, options8) {
+      options8 = merge2(options8, DEFAULTS2);
+      if (options8.quotes !== "single" && options8.quotes !== "double") {
         options8.quotes = "single";
       }
-      var quote = options8.quotes == "double" ? '"' : "'";
+      var quote = options8.quotes === "double" ? '"' : "'";
       var isIdentifier2 = options8.isIdentifier;
       var firstChar = string.charAt(0);
       var output = "";
@@ -376564,12 +376614,12 @@ var require_cssesc = __commonJS({
       var length2 = string.length;
       while (counter < length2) {
         var character = string.charAt(counter++);
-        var codePoint = character.charCodeAt();
+        var codePoint = character.charCodeAt(0);
         var value = void 0;
         if (codePoint < 32 || codePoint > 126) {
           if (codePoint >= 55296 && codePoint <= 56319 && counter < length2) {
             var extra = string.charCodeAt(counter++);
-            if ((extra & 64512) == 56320) {
+            if ((extra & 64512) === 56320) {
               codePoint = ((codePoint & 1023) << 10) + (extra & 1023) + 65536;
             } else {
               counter--;
@@ -376583,9 +376633,7 @@ var require_cssesc = __commonJS({
             } else {
               value = "\\" + codePoint.toString(16).toUpperCase() + " ";
             }
-          } else if (/[\t\n\f\r\x0B]/.test(character)) {
-            value = "\\" + codePoint.toString(16).toUpperCase() + " ";
-          } else if (character == "\\" || !isIdentifier2 && (character == '"' && quote == character || character == "'" && quote == character) || isIdentifier2 && regexSingleEscape.test(character)) {
+          } else if (character === "\\" || !isIdentifier2 && (character === '"' && quote === character || character === "'" && quote === character) || isIdentifier2 && regexSingleEscape.test(character)) {
             value = "\\" + character;
           } else {
             value = character;
@@ -376600,31 +376648,18 @@ var require_cssesc = __commonJS({
           output = "\\3" + firstChar + " " + output.slice(1);
         }
       }
-      output = output.replace(regexExcessiveSpaces, function($0, $12, $24) {
-        if ($12 && $12.length % 2) {
-          return $0;
-        }
-        return ($12 || "") + $24;
-      });
+      output = removeExcessiveSpaces(output);
       if (!isIdentifier2 && options8.wrap) {
         return quote + output + quote;
       }
       return output;
-    };
-    cssesc.options = {
-      "escapeEverything": false,
-      "isIdentifier": false,
-      "quotes": "single",
-      "wrap": false
-    };
-    cssesc.version = "3.0.0";
-    module2.exports = cssesc;
+    }
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/className.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/className.js
 var require_className = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/className.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/className.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -376692,9 +376727,9 @@ var require_className = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/comment.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/comment.js
 var require_comment2 = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/comment.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/comment.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -376737,9 +376772,9 @@ var require_comment2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/id.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/id.js
 var require_id = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/id.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/id.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -376785,9 +376820,9 @@ var require_id = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/namespace.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/namespace.js
 var require_namespace = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/namespace.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/namespace.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -376889,9 +376924,9 @@ var require_namespace = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/tag.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/tag.js
 var require_tag = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/tag.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/tag.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -376934,9 +376969,9 @@ var require_tag = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/string.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/string.js
 var require_string2 = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/string.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/string.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -376979,9 +377014,9 @@ var require_string2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/pseudo.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/pseudo.js
 var require_pseudo = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/pseudo.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/pseudo.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -377034,9 +377069,9 @@ var require_pseudo = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/attribute.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/attribute.js
 var require_attribute = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/attribute.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/attribute.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -377430,9 +377465,9 @@ var require_attribute = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/universal.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/universal.js
 var require_universal = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/universal.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/universal.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -377476,9 +377511,9 @@ var require_universal = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/combinator.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/combinator.js
 var require_combinator = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/combinator.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/combinator.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -377512,8 +377547,22 @@ var require_combinator = __commonJS({
         function Combinator2(opts) {
           var _this = _super.call(this, opts) || this;
           _this.type = types_1.COMBINATOR;
+          _this._constructed = true;
           return _this;
         }
+        Object.defineProperty(Combinator2.prototype, "value", {
+          get: function() {
+            return this._value;
+          },
+          set: function(value) {
+            if (this._constructed && this.raws) {
+              delete this.raws.value;
+            }
+            this._value = value;
+          },
+          enumerable: false,
+          configurable: true
+        });
         return Combinator2;
       })(node_1.default)
     );
@@ -377521,9 +377570,9 @@ var require_combinator = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/nesting.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/nesting.js
 var require_nesting = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/nesting.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/nesting.js"(exports2) {
     "use strict";
     var __extends = exports2 && exports2.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d10, b12) {
@@ -377567,9 +377616,9 @@ var require_nesting = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/sortAscending.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/sortAscending.js
 var require_sortAscending = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/sortAscending.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/sortAscending.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.default = sortAscending;
@@ -377581,9 +377630,9 @@ var require_sortAscending = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/tokenTypes.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/tokenTypes.js
 var require_tokenTypes = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/tokenTypes.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/tokenTypes.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.combinator = exports2.word = exports2.comment = exports2.str = exports2.tab = exports2.newline = exports2.feed = exports2.cr = exports2.backslash = exports2.bang = exports2.slash = exports2.doubleQuote = exports2.singleQuote = exports2.space = exports2.greaterThan = exports2.pipe = exports2.equals = exports2.plus = exports2.caret = exports2.tilde = exports2.dollar = exports2.closeSquare = exports2.openSquare = exports2.closeParenthesis = exports2.openParenthesis = exports2.semicolon = exports2.colon = exports2.comma = exports2.at = exports2.asterisk = exports2.ampersand = void 0;
@@ -377621,9 +377670,9 @@ var require_tokenTypes = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/tokenize.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/tokenize.js
 var require_tokenize2 = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/tokenize.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/tokenize.js"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o12, m8, k10, k24) {
       if (k24 === void 0) k24 = k10;
@@ -377879,9 +377928,9 @@ var require_tokenize2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/parser.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/parser.js
 var require_parser2 = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/parser.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/parser.js"(exports2) {
     "use strict";
     var __assign = exports2 && exports2.__assign || function() {
       __assign = Object.assign || function(t31) {
@@ -378052,6 +378101,7 @@ var require_parser2 = __commonJS({
           this.position = 0;
           this.nestingDepth = 0;
           this.maxNestingDepth = (0, util_1.resolveMaxNestingDepth)(this.options.maxNestingDepth);
+          this.commentPrefixes = /* @__PURE__ */ new WeakMap();
           this.css = typeof this.rule === "string" ? this.rule : this.rule.selector;
           this.tokens = (0, tokenize_1.default)({
             css: this.css,
@@ -378077,6 +378127,23 @@ var require_parser2 = __commonJS({
             }
             return _this.rule.error(message, errorOptions);
           };
+        };
+        Parser2.prototype.namespaceSeparatorFollows = function(attr, pos2) {
+          var next = pos2;
+          while (attr[next] && attr[next][tokenize_1.FIELDS.TYPE] === tokens.space) {
+            next++;
+          }
+          if (!attr[next] || this.content(attr[next]) !== "|") {
+            return false;
+          }
+          next++;
+          if (attr[next] && attr[next][tokenize_1.FIELDS.TYPE] === tokens.equals) {
+            return false;
+          }
+          while (attr[next] && attr[next][tokenize_1.FIELDS.TYPE] === tokens.space) {
+            next++;
+          }
+          return Boolean(attr[next]);
         };
         Parser2.prototype.attribute = function() {
           var attr = [];
@@ -378105,6 +378172,7 @@ var require_parser2 = __commonJS({
           var commentBefore = "";
           var lastAdded = null;
           var spaceAfterMeaningfulToken = false;
+          var namespaceSpaces = null;
           while (pos2 < len) {
             var token2 = attr[pos2];
             var content = this.content(token2);
@@ -378113,6 +378181,15 @@ var require_parser2 = __commonJS({
               case tokens.space:
                 spaceAfterMeaningfulToken = true;
                 if (this.options.lossy) {
+                  break;
+                }
+                if (namespaceSpaces !== null) {
+                  namespaceSpaces += content;
+                  break;
+                }
+                if (lastAdded === "namespace") {
+                  (0, util_1.ensureObject)(node, "raws");
+                  node.raws.namespace = (node.raws.namespace || node.namespace) + content;
                   break;
                 }
                 if (lastAdded) {
@@ -378133,6 +378210,11 @@ var require_parser2 = __commonJS({
                   node.operator = content;
                   lastAdded = "operator";
                 } else if ((!node.namespace || lastAdded === "namespace" && !spaceAfterMeaningfulToken) && next) {
+                  node.namespace = (node.namespace || "") + content;
+                  var rawValue = (0, util_1.getProp)(node, "raws", "namespace") || null;
+                  if (rawValue) {
+                    node.raws.namespace += content;
+                  }
                   if (spaceBefore) {
                     (0, util_1.ensureObject)(node, "spaces", "attribute");
                     node.spaces.attribute.before = spaceBefore;
@@ -378142,11 +378224,6 @@ var require_parser2 = __commonJS({
                     (0, util_1.ensureObject)(node, "raws", "spaces", "attribute");
                     node.raws.spaces.attribute.before = commentBefore;
                     commentBefore = "";
-                  }
-                  node.namespace = (node.namespace || "") + content;
-                  var rawValue = (0, util_1.getProp)(node, "raws", "namespace") || null;
-                  if (rawValue) {
-                    node.raws.namespace += content;
                   }
                   lastAdded = "namespace";
                 }
@@ -378181,14 +378258,16 @@ var require_parser2 = __commonJS({
                 if (next[tokenize_1.FIELDS.TYPE] === tokens.equals) {
                   node.operator = content;
                   lastAdded = "operator";
-                } else if (!node.namespace && !node.attribute) {
-                  node.namespace = true;
+                } else if (!node.operator) {
+                  if (!node.namespace && !node.attribute) {
+                    node.namespace = true;
+                  }
+                  namespaceSpaces = "";
                 }
                 spaceAfterMeaningfulToken = false;
                 break;
               case tokens.word:
-                if (next && this.content(next) === "|" && attr[pos2 + 2] && attr[pos2 + 2][tokenize_1.FIELDS.TYPE] !== tokens.equals && // this look-ahead probably fails with comment nodes involved.
-                !node.operator && !node.namespace) {
+                if (this.namespaceSeparatorFollows(attr, pos2 + 1) && !node.operator && !node.namespace) {
                   node.namespace = content;
                   lastAdded = "namespace";
                 } else if (!node.attribute || lastAdded === "attribute" && !spaceAfterMeaningfulToken) {
@@ -378202,6 +378281,11 @@ var require_parser2 = __commonJS({
                     node.raws.spaces.attribute.before = commentBefore;
                     commentBefore = "";
                   }
+                  if (namespaceSpaces) {
+                    (0, util_1.ensureObject)(node, "raws");
+                    node.raws.attribute = namespaceSpaces + (node.raws.attribute || node.attribute || "");
+                  }
+                  namespaceSpaces = null;
                   node.attribute = (node.attribute || "") + content;
                   var rawValue = (0, util_1.getProp)(node, "raws", "attribute") || null;
                   if (rawValue) {
@@ -378470,7 +378554,25 @@ var require_parser2 = __commonJS({
           }
           return this.newNode(node);
         };
+        Parser2.prototype.flushPendingSpaces = function() {
+          if (!this.spaces) {
+            return;
+          }
+          var last = this.current.last;
+          if (last) {
+            last.spaces.after += this.spaces;
+            this.spaces = "";
+            return;
+          }
+          var token2 = this.currToken || this.prevToken;
+          this.newNode(new string_1.default({
+            value: "",
+            source: token2 ? getTokenSource(token2) : void 0,
+            sourceIndex: token2 ? token2[tokenize_1.FIELDS.START_POS] : 0
+          }));
+        };
         Parser2.prototype.comma = function() {
+          this.flushPendingSpaces();
           if (this.position === this.tokens.length - 1) {
             this.root.trailingComma = true;
             this.position++;
@@ -378575,6 +378677,7 @@ var require_parser2 = __commonJS({
                 if (unbalanced) {
                   this.parse();
                 } else {
+                  this.flushPendingSpaces();
                   this.current.source.end = tokenEnd(this.currToken);
                   this.current.parent.source.end = tokenEnd(this.currToken);
                   this.position++;
@@ -378588,15 +378691,24 @@ var require_parser2 = __commonJS({
             var parenStart = this.currToken;
             var parenValue = "(";
             var parenEnd = void 0;
-            while (this.position < this.tokens.length && unbalanced) {
-              if (this.currToken[tokenize_1.FIELDS.TYPE] === tokens.openParenthesis) {
-                unbalanced++;
+            for (; ; ) {
+              while (this.position < this.tokens.length && unbalanced) {
+                if (this.currToken[tokenize_1.FIELDS.TYPE] === tokens.openParenthesis) {
+                  unbalanced++;
+                }
+                if (this.currToken[tokenize_1.FIELDS.TYPE] === tokens.closeParenthesis) {
+                  unbalanced--;
+                }
+                parenEnd = this.currToken;
+                parenValue += this.parseParenthesisToken(this.currToken);
+                this.position++;
               }
-              if (this.currToken[tokenize_1.FIELDS.TYPE] === tokens.closeParenthesis) {
-                unbalanced--;
+              if (unbalanced || !last || !this.currToken || this.currToken[tokenize_1.FIELDS.TYPE] !== tokens.openParenthesis) {
+                break;
               }
-              parenEnd = this.currToken;
-              parenValue += this.parseParenthesisToken(this.currToken);
+              openingToken = this.currToken;
+              parenValue += "(";
+              unbalanced = 1;
               this.position++;
             }
             if (last) {
@@ -378642,11 +378754,18 @@ var require_parser2 = __commonJS({
             return this.expected(["pseudo-class", "pseudo-element"], this.currToken[tokenize_1.FIELDS.START_POS]);
           }
         };
+        Parser2.prototype.currentHasOnlyComments = function() {
+          var nodes = this.current.nodes;
+          var checked2 = this.commentPrefixes.get(this.current) || 0;
+          while (checked2 < nodes.length && nodes[checked2].type === types2.COMMENT) {
+            checked2++;
+          }
+          this.commentPrefixes.set(this.current, checked2);
+          return checked2 === nodes.length;
+        };
         Parser2.prototype.space = function() {
           var content = this.content();
-          if (this.position === 0 || this.prevToken[tokenize_1.FIELDS.TYPE] === tokens.comma || this.prevToken[tokenize_1.FIELDS.TYPE] === tokens.openParenthesis || this.current.nodes.every(function(node) {
-            return node.type === "comment";
-          })) {
+          if (this.position === 0 || this.prevToken[tokenize_1.FIELDS.TYPE] === tokens.comma || this.prevToken[tokenize_1.FIELDS.TYPE] === tokens.openParenthesis || this.currentHasOnlyComments()) {
             this.spaces = this.optionalSpace(content);
             this.position++;
           } else if (this.position === this.tokens.length - 1 || this.nextToken[tokenize_1.FIELDS.TYPE] === tokens.comma || this.nextToken[tokenize_1.FIELDS.TYPE] === tokens.closeParenthesis) {
@@ -378696,10 +378815,9 @@ var require_parser2 = __commonJS({
             }
             nextToken = this.nextToken;
           }
-          var hasClass = indexesOf(word, ".").filter(function(i10) {
-            var escapedDot = word[i10 - 1] === "\\";
-            var isKeyframesPercent = /^\d+\.\d+%$/.test(word);
-            return !escapedDot && !isKeyframesPercent;
+          var isKeyframesPercent = /^\d+\.\d+%$/.test(word);
+          var hasClass = isKeyframesPercent ? [] : indexesOf(word, ".").filter(function(i10) {
+            return word[i10 - 1] !== "\\";
           });
           var hasId = indexesOf(word, "#").filter(function(i10) {
             return word[i10 - 1] !== "\\";
@@ -378764,6 +378882,7 @@ var require_parser2 = __commonJS({
           while (this.position < this.tokens.length) {
             this.parse(true);
           }
+          this.flushPendingSpaces();
           this.current._inferEndPosition();
           return this.root;
         };
@@ -378918,9 +379037,9 @@ var require_parser2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/processor.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/processor.js
 var require_processor2 = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/processor.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/processor.js"(exports2) {
     "use strict";
     var __importDefault = exports2 && exports2.__importDefault || function(mod2) {
       return mod2 && mod2.__esModule ? mod2 : { "default": mod2 };
@@ -379049,9 +379168,9 @@ var require_processor2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/constructors.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/constructors.js
 var require_constructors = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/constructors.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/constructors.js"(exports2) {
     "use strict";
     var __importDefault = exports2 && exports2.__importDefault || function(mod2) {
       return mod2 && mod2.__esModule ? mod2 : { "default": mod2 };
@@ -379121,9 +379240,9 @@ var require_constructors = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/guards.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/guards.js
 var require_guards = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/guards.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/guards.js"(exports2) {
     "use strict";
     var _a6;
     Object.defineProperty(exports2, "__esModule", { value: true });
@@ -379168,9 +379287,9 @@ var require_guards = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/index.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/index.js
 var require_selectors = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/selectors/index.js"(exports2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/selectors/index.js"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o12, m8, k10, k24) {
       if (k24 === void 0) k24 = k10;
@@ -379195,9 +379314,9 @@ var require_selectors = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/index.js
+// ../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/index.js
 var require_dist6 = __commonJS({
-  "../../node_modules/.pnpm/postcss-selector-parser@7.1.6/node_modules/postcss-selector-parser/dist/index.js"(exports2, module2) {
+  "../../node_modules/.pnpm/postcss-selector-parser@7.1.8/node_modules/postcss-selector-parser/dist/index.js"(exports2, module2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o12, m8, k10, k24) {
       if (k24 === void 0) k24 = k10;
@@ -382945,7 +383064,7 @@ var init_nesting_selector_no_missing_scoping_root = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/@csstools+selector-specificity@6.0.0_postcss-selector-parser@7.1.6/node_modules/@csstools/selector-specificity/dist/index.mjs
+// ../../node_modules/.pnpm/@csstools+selector-specificity@6.0.0_postcss-selector-parser@7.1.8/node_modules/@csstools/selector-specificity/dist/index.mjs
 function compare(e15, t31) {
   return e15.a === t31.a ? e15.b === t31.b ? e15.c - t31.c : e15.b - t31.b : e15.a - t31.a;
 }
@@ -383050,7 +383169,7 @@ function selectorNodeContainsNothingOrOnlyUniversal(e15) {
 }
 var import_postcss_selector_parser5;
 var init_dist7 = __esm({
-  "../../node_modules/.pnpm/@csstools+selector-specificity@6.0.0_postcss-selector-parser@7.1.6/node_modules/@csstools/selector-specificity/dist/index.mjs"() {
+  "../../node_modules/.pnpm/@csstools+selector-specificity@6.0.0_postcss-selector-parser@7.1.8/node_modules/@csstools/selector-specificity/dist/index.mjs"() {
     import_postcss_selector_parser5 = __toESM(require_dist6(), 1);
   }
 });
@@ -383235,7 +383354,7 @@ var init_normalizeSelector = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/@csstools+selector-resolve-nested@4.0.0_postcss-selector-parser@7.1.6/node_modules/@csstools/selector-resolve-nested/dist/index.mjs
+// ../../node_modules/.pnpm/@csstools+selector-resolve-nested@4.0.0_postcss-selector-parser@7.1.8/node_modules/@csstools/selector-resolve-nested/dist/index.mjs
 function sourceFrom(e15) {
   return { sourceIndex: e15.sourceIndex ?? 0, source: e15.source };
 }
@@ -383307,7 +383426,7 @@ function isCompoundSelector(o12) {
 }
 var import_postcss_selector_parser7, o11;
 var init_dist8 = __esm({
-  "../../node_modules/.pnpm/@csstools+selector-resolve-nested@4.0.0_postcss-selector-parser@7.1.6/node_modules/@csstools/selector-resolve-nested/dist/index.mjs"() {
+  "../../node_modules/.pnpm/@csstools+selector-resolve-nested@4.0.0_postcss-selector-parser@7.1.8/node_modules/@csstools/selector-resolve-nested/dist/index.mjs"() {
     import_postcss_selector_parser7 = __toESM(require_dist6(), 1);
     o11 = { universal: 0, tag: 1, pseudoElement: 2, nesting: 3, id: 4, class: 5, attribute: 6, pseudo: 7, comment: 8 };
   }
@@ -506012,8 +506131,31 @@ is-plain-object/dist/is-plain-object.mjs:
    * Released under the MIT License.
    *)
 
-cssesc/cssesc.js:
-  (*! https://mths.be/cssesc v3.0.0 by @mathias *)
+postcss-selector-parser/dist/util/cssesc.js:
+  (*!
+   * Adapted from cssesc v3.0.0 <https://mths.be/cssesc>
+   *
+   * Copyright Mathias Bynens <https://mathiasbynens.be/>
+   *
+   * Permission is hereby granted, free of charge, to any person obtaining
+   * a copy of this software and associated documentation files (the
+   * "Software"), to deal in the Software without restriction, including
+   * without limitation the rights to use, copy, modify, merge, publish,
+   * distribute, sublicense, and/or sell copies of the Software, and to
+   * permit persons to whom the Software is furnished to do so, subject to
+   * the following conditions:
+   *
+   * The above copyright notice and this permission notice shall be
+   * included in all copies or substantial portions of the Software.
+   *
+   * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+   * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+   * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+   * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+   * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+   * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+   *)
 
 cosmiconfig/dist/loaders.js:
 cosmiconfig/dist/util.js:
